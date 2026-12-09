@@ -48,3 +48,7 @@ schedule:
   enabled: false
   weekly_review: "mon 08:00"      # Campaign Reviewer + suggestions for every product
   weekly_coach: "sun 20:00"       # Performance Coach looks for skill improvements
+
+dashboard:
+  # light | midnight | oled | aurora  (you can also switch in the dashboard's Settings page)
+  theme: light

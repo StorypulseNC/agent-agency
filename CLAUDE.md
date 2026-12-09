@@ -77,7 +77,7 @@ Coach improves the agents from real results.
 - Keys only in `.env` (gitignored). Never print or log keys.
 - Commit on a branch and open a PR unless the owner says otherwise.
 - Every new agent: skill folder + schema + entry in `team.py` (mock comes free via `generic`).
-- Dashboard design follows `design-system/agent-agency/MASTER.md` (made with the UI UX Pro Max skill: App Shell pattern, Flat Design, trust blue `#2563EB` + orange CTA `#EA580C`, Plus Jakarta Sans). Use its tokens (`--color-*` in `base.html`); don't invent new colors or fonts.
+- Dashboard design follows `design-system/agent-agency/MASTER.md` (made with the UI UX Pro Max skill: App Shell pattern, Flat Design, trust blue `#2563EB` + orange CTA `#EA580C`, Plus Jakarta Sans). Use its tokens (`--color-*` in `base.html`); don't invent new colors or fonts. Dark themes (`midnight`, `oled`, `aurora`) override the same tokens via `data-theme`; never hard-code colors in templates or themes break. Default theme: `dashboard.theme` in settings.yaml; the Settings page switches it per browser.
 - Products have a fixed `key` (slug) so renaming keeps media and history; look products up by slug, never by name. Never call a real API in tests.
 
 ## Status

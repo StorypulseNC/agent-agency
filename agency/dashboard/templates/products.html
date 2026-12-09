@@ -19,7 +19,7 @@
     <div class="cover">{% if cover %}<img src="/media/{{ p.slug }}/{{ cover.file }}" alt="">{% else %}{{ p.name[:1] }}{% endif %}</div>
     <div class="meta"><h3>{{ p.name }}</h3>
       <p>{{ p.type|capitalize }}{% if p.price %}, {{ '%g'|format(p.price) }} {{ p.currency }}{% endif %}, {% if p.media %}{{ p.media|length }} photo{{ '' if p.media|length == 1 else 's' }} and videos{% else %}no photos yet{% endif %}</p>
-      {% if p.missing_fields() %}<p style="color:#8A6008">Missing: {{ p.missing_fields()|join(', ')|replace('_', ' ') }}</p>{% endif %}
+      {% if p.missing_fields() %}<p style="color:var(--color-warning-fg)">Missing: {{ p.missing_fields()|join(', ')|replace('_', ' ') }}</p>{% endif %}
     </div>
   </a>
   {% endfor %}
