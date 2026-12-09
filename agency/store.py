@@ -139,6 +139,14 @@ class Store:
             )
         return self.get_approval(item_id)  # type: ignore[return-value]
 
+    def reopen(self, item_id: int) -> dict:
+        """Undo a decision: the item goes back to waiting (edits made while approving stay)."""
+        if self.get_approval(item_id) is None:
+            raise KeyError(f"No approval item #{item_id}")
+        with self._conn() as c:
+            c.execute("UPDATE approvals SET status = 'pending', note = '', decided_at = NULL WHERE id = ?", (item_id,))
+        return self.get_approval(item_id)  # type: ignore[return-value]
+
     @staticmethod
     def _row(row: sqlite3.Row) -> dict:
         d = dict(row)

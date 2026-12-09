@@ -67,6 +67,9 @@ Coach improves the agents from real results.
 | `agency/product_media.py` | Owner photos/videos in `media/<slug>/`, listed with captions in the profile; used by images (`product_media`), video scenes (`media`) and the landing page (`hero_media`, `gallery`) |
 | `agency/dashboard/` | FastAPI dashboard, background jobs, scheduler, password gate, chat rate limit |
 | `agency/dashboard/templates/graph.html` + `/api/graph` | Home page: graph cloud (force-graph, MIT) where the camera glides to each section; scrolling button wheel; new-product wizard as a chain of nodes (`POST /api/products`); Motion (MIT) for UI animation. Libraries vendored in `dashboard/static/vendor/` (works offline). Old tile overview at `/summary`. Add new sections as nodes in `build_graph()` |
+| `templates/_topbar.html` + `static/shell.css` + `static/shell.js` | Shared by the map and every page: one top bar; quick search (Ctrl+K or /, data from `/api/palette`); toasts (`Agency.toast`); first-time tour on the map (`?tour=1` replays it; done flag in localStorage) |
+| Map live jobs | Map actions POST with `Accept: application/json` → `{job}`; the map polls `/api/jobs/{id}` (`job_state`: agents and their state) and draws the job and its agents as nodes. `build_graph(jobs)` also returns `summary` (the home card: waiting, spend, next step) and running jobs as nodes |
+| Approvals undo | `/queue/{id}/undo` (`Store.reopen`) puts a decided draft back to waiting; after a decision the inbox shows "Approved · Undo". Approve/Reject bar is pinned to the bottom |
 | `agency/report.py` | Markdown launch kit |
 
 ## Conventions

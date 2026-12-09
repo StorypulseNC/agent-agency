@@ -7,12 +7,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/shell.css">
 <style>
   :root {
     --bg: #050505; --ink: #F5F5F5; --muted: #A3A3A3; --line: rgba(255, 255, 255, 0.12);
     --glass: rgba(24, 24, 24, 0.5); --glass-strong: rgba(32, 32, 32, 0.66);
     --accent: #F97316; --focus: #D4D4D4;
     --font: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    /* the same tokens the other pages use (Graphite theme), so the shared top bar matches */
+    --font-body: var(--font); --font-heading: var(--font);
+    --color-foreground: var(--ink); --color-muted-foreground: var(--muted); --color-card: var(--glass); --color-muted: rgba(255, 255, 255, 0.07);
+    --color-border: var(--line); --color-border-strong: rgba(255, 255, 255, 0.3); --color-accent: var(--accent); --color-on-accent: #000;
+    --color-primary: #2563EB; --color-primary-hover: #1D4ED8; --color-on-primary: #fff; --color-pal: #171717;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -20,31 +26,20 @@
     background: url("/static/background.svg") center top / cover no-repeat fixed, var(--bg); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
   #graph { position: fixed; inset: 0; }
+  #graph-focus { position: fixed; pointer-events: none; }        /* the open space the camera centres on (used by the tour) */
 
-  /* top bar */
-  .top { position: fixed; top: 12px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-         min-height: 60px; padding: 8px 12px 8px 16px; z-index: 3; border-radius: 18px; border: 1px solid var(--line);
-         background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-  .top > * { pointer-events: auto; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: var(--ink); text-decoration: none; }
-  .brand .logo { width: 32px; height: 32px; border-radius: 9px; background: #2563EB; display: grid; place-items: center; }
-  .path { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
-  .path button { font: inherit; color: var(--muted); background: none; border: 0; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
-  .path button:hover { color: var(--ink); background: rgba(255,255,255,0.06); }
-  .path button[aria-current] { color: var(--ink); font-weight: 700; }
-  .path .sep { opacity: .5; }
-  .links { display: flex; gap: 8px; }
-  .links a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--glass); }
-  .links a:hover { border-color: rgba(255,255,255,0.3); }
-  .links .pending { background: var(--accent); border-color: var(--accent); color: #000; }
-
-  /* scrolling button wheel */
-  .rail { position: fixed; left: 18px; top: 50%; transform: translateY(-50%); width: 300px; height: min(600px, 74vh); z-index: 3;
-          display: flex; flex-direction: column; padding: 14px 10px; border-radius: 20px; border: 1px solid var(--line);
-          background: rgba(12, 12, 12, 0.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(14px); }
-  .rail-label { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 6px 10px; }
-  .wheel { flex: 1; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: calc(50% - 30px) 0;
-           -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  /* button list: the current node's choices */
+  .rail { position: fixed; left: 18px; top: 84px; bottom: 12px; height: fit-content; margin: auto 0; width: 300px; max-height: min(600px, calc(100vh - 96px)); z-index: 3;
+          display: flex; flex-direction: column; padding: 14px 10px 12px; border-radius: 20px; border: 1px solid var(--line);
+          background: rgba(12, 12, 12, 0.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0 6px 10px; font-size: 12px; color: var(--muted); }
+  .trail button { font: 600 12px var(--font); color: var(--muted); background: none; border: 0; padding: 3px 5px; border-radius: 6px; cursor: pointer; max-width: 150px;
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trail button:hover { color: var(--ink); background: rgba(255,255,255,0.06); }
+  .trail button[aria-current] { color: var(--ink); font-weight: 700; }
+  .trail .sep { opacity: .5; }
+  .wheel { overflow-y: auto; scroll-snap-type: y proximity; scrollbar-width: none; padding: 2px 0; }
+  .wheel.overflow { -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); padding: 24px 0; }
   .wheel::-webkit-scrollbar { display: none; }
   .wheel button { scroll-snap-align: center; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 4px 0; padding: 0 16px;
                   font: 600 15px var(--font); color: var(--ink); text-align: left; cursor: pointer;
@@ -52,17 +47,25 @@
                   transform-origin: left center; transition: border-color .15s ease, background-color .15s ease; }
   .wheel button:hover, .wheel button.near { border-color: rgba(255,255,255,0.35); background: var(--glass-strong); }
   .wheel button .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+  .wheel button .dot.work { animation: blink 1s ease-in-out infinite; }
   .wheel button > span:last-child { min-width: 0; }
   .wheel button .sub { display: block; font-weight: 400; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
-  .wheel button[disabled] { opacity: .45; cursor: not-allowed; }
+  .wheel button.off { color: var(--muted); cursor: help; }
+  .wheel button.off .dot { opacity: .45; box-shadow: none; }
+  .wheel button.info { cursor: default; min-height: 46px; }
+  .wheel button.info:hover { border-color: var(--line); background: var(--glass); }
   .wheel button.back { color: var(--muted); }
+  .wheel .tick { color: #86EFAC; margin-left: 6px; }
   .rail-hint { font-size: 12px; color: var(--muted); padding: 10px 6px 0; }
+  @keyframes blink { 50% { opacity: .35; } }
 
-  /* floating card beside the focused node */
-  .card { position: fixed; z-index: 4; right: 26px; top: 50%; transform: translateY(-50%); width: 360px; padding: 20px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--line);
+  /* card on the right */
+  .card { position: fixed; z-index: 4; right: 26px; top: 84px; bottom: 12px; height: fit-content; margin: auto 0; width: 360px; max-height: calc(100vh - 96px); overflow-y: auto;
+          padding: 20px; border-radius: 16px; background: var(--glass-strong); border: 1px solid var(--line);
           backdrop-filter: blur(16px); box-shadow: 0 20px 60px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; }
   .card.show { pointer-events: auto; }
   .card h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
   .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
   .card img { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; margin-bottom: 12px; display: block; }
   .card label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
@@ -70,11 +73,29 @@
           border-radius: 10px; padding: 10px 12px; min-height: 44px; }
   .card textarea { min-height: 96px; resize: vertical; }
   .card input:focus, .card textarea:focus, .card select:focus { outline: 2px solid var(--focus); border-color: transparent; }
-  .card .row { display: flex; gap: 8px; margin-top: 12px; }
+  .card .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .card .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .card .chips button { flex: 1 1 45%; }
+  .card .why { padding: 10px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: #FCD34D; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 14px; }
+  .stat { display: block; padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  a.stat:hover { border-color: rgba(255,255,255,0.3); }
+  .stat small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .stat b { display: block; font-size: 24px; font-weight: 800; line-height: 1.2; margin-top: 2px; }
+  .stat .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); margin-top: 8px; overflow: hidden; }
+  .stat .bar span { display: block; height: 100%; background: #22C55E; }
+  .next { padding: 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); }
+  .next small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .next p { margin: 4px 0 12px; }
+  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .progress { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 10px 0 12px; }
+  .progress span { display: block; height: 100%; background: #A78BFA; transition: width .3s ease; }
+  .log { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
+  .log li { padding: 5px 0; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log b { color: var(--ink); font-weight: 600; }
   .btn { font: 700 14px var(--font); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06);
-         color: var(--ink); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+         color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+         transition: background-color .15s ease, border-color .15s ease; }
   .btn:hover { border-color: rgba(255,255,255,0.35); }
   .btn.go { background: #2563EB; border-color: #2563EB; color: #fff; }
   .btn.go:hover { background: #1D4ED8; }
@@ -86,30 +107,34 @@
   .steps span.on { background: #60A5FA; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
+  /* phone: card on top, buttons at the bottom, the map in between */
   @media (max-width: 820px) {
-    .card { transform: none; }
-    .rail { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; transform: none; height: 240px; }
-    .card { left: 12px !important; right: 12px; top: 80px !important; width: auto; }
-    .path { display: none; }
+    .rail { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; margin: 0; max-height: 36vh; padding: 10px 8px; }
+    .rail-hint { display: none; }
+    .wheel.overflow { padding: 10px 0; }
+    .card { left: 8px; right: 8px; top: 118px; bottom: auto; margin: 0; width: auto; max-height: 34vh; padding: 14px; }
+    .card h2 { font-size: 17px; }
+    .card img { height: 90px; }
+    .card .home-lede, .card .note { display: none; }
+    .stats { grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
+    .stat { padding: 8px; } .stat b { font-size: 18px; } .stat small { font-size: 11px; line-height: 1.2; }
+    .stat .bar { display: none; }
+    .next { padding: 10px 12px; } .next p { display: none; } .next h3 { margin-bottom: 8px; }
+    .wheel button { min-height: 48px; }
   }
+  @media (prefers-reduced-motion: reduce) { .wheel button .dot.work { animation: none; } }
 </style>
 </head>
-<body>
+<body data-page="map">
 <div id="graph" aria-hidden="true"></div>
+<div id="graph-focus" aria-hidden="true"></div>
 
-<header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-12 3 7 3-4 5 9"/></svg></span>Agent Agency</div>
-  <nav class="path" id="path" aria-label="Where you are"></nav>
-  <div class="links">
-    {% if pending_count %}<a class="pending" href="/queue">{{ pending_count }} waiting for you</a>{% endif %}
-    <a href="/summary">List view</a>
-  </div>
-</header>
+{% include "_topbar.html" %}
 
 <nav class="rail" aria-label="Choices">
-  <div class="rail-label" id="rail-label">Where to?</div>
+  <div class="trail" id="trail" aria-label="Where you are"></div>
   <div class="wheel" id="wheel"></div>
-  <div class="rail-hint">Scroll or use ↑ ↓, then Enter. Esc goes back.</div>
+  <div class="rail-hint">Scroll or use ↑ ↓, then Enter. Esc goes back. Ctrl+K searches.</div>
 </nav>
 
 <section class="card" id="card" aria-live="polite"></section>
@@ -117,43 +142,54 @@
 
 <script src="/static/vendor/force-graph.min.js"></script>
 <script src="/static/vendor/motion.js"></script>
+<script src="/static/shell.js"></script>
 <script>
 (function () {
   "use strict";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MOVE_MS = reduce ? 0 : 900;
   var COLORS = { root: "#E5E5E5", approvals: "#F59E0B", products: "#3B82F6", launches: "#A78BFA", results: "#22C55E", coach: "#EC4899", settings: "#A3A3A3", wizard: "#38BDF8" };
-  var animate = (window.Motion && window.Motion.animate) || function (el, kf) { Object.assign(el.style, { opacity: kf.opacity ? kf.opacity[kf.opacity.length - 1] : 1 }); };
+  var animate = (window.Motion && window.Motion.animate) || function (el, kf) { Object.assign(el.style, { opacity: kf.opacity ? kf.opacity[kf.opacity.length - 1] : 1 }); return Promise.resolve(); };
+  var esc = window.Agency.esc;
 
   var WIZARD = [
-    { field: "name", label: "What's it called?", type: "text", required: true, placeholder: "e.g. Novel Finisher" },
-    { field: "description", label: "Describe it", type: "textarea", required: true, placeholder: "What it is, what's inside, how people get it" },
-    { field: "type", label: "What kind of product?", type: "choice", options: [["digital", "Digital"], ["physical", "Physical"], ["service", "Service"], ["client", "Client's product"]] },
-    { field: "price", label: "Price", type: "text", placeholder: "e.g. 47 (leave empty if not set yet)" },
-    { field: "audience", label: "Who is it for?", type: "text", placeholder: "e.g. writers who never finished a book" },
-    { field: "promise", label: "What result do buyers get?", type: "text", placeholder: "e.g. a finished first draft in 30 days" },
+    { field: "name", short: "Name", label: "What's it called?", type: "text", required: true, placeholder: "e.g. Novel Finisher" },
+    { field: "description", short: "Description", label: "Describe it", type: "textarea", required: true, placeholder: "What it is, what's inside, how people get it" },
+    { field: "type", short: "Type", label: "What kind of product?", type: "choice", options: [["digital", "Digital"], ["physical", "Physical"], ["service", "Service"], ["client", "Client's product"]] },
+    { field: "price", short: "Price", label: "Price", type: "text", placeholder: "e.g. 47 (leave empty if not set yet)" },
+    { field: "audience", short: "Audience", label: "Who is it for?", type: "text", placeholder: "e.g. writers who never finished a book" },
+    { field: "promise", short: "Promise", label: "What result do buyers get?", type: "text", placeholder: "e.g. a finished first draft in 30 days" },
   ];
 
-  var all = {}, children = {}, focusId = "root", wizard = null, Graph, nodesById = {}, hoverId = null;
-  var visible = { nodes: [], links: [] };
-  var wheel = document.getElementById("wheel"), card = document.getElementById("card");
+  var all = {}, children = {}, summary = null, hasKey = false;
+  var live = {};                 // nodes made here: jobs being watched and their agents
+  var focusId = "root", wizard = null, Graph, nodesById = {}, hoverId = null, peekId = null, watching = null;
+  var wheel = document.getElementById("wheel"), card = document.getElementById("card"), rail = document.querySelector(".rail");
 
-  function depth(id) { var d = 0; while (all[id] && all[id].parent) { id = all[id].parent; d++; } return d; }
-  function ancestors(id) { var out = []; while (id) { out.unshift(id); id = all[id] && all[id].parent; } return out; }
+  function node(id) { return live[id] || all[id] || (wizard && wizard.byId[id]); }
+  function kids(id) {
+    var out = (children[id] || []).filter(function (c) { return !live[c]; });
+    Object.keys(live).forEach(function (k) { if (live[k].parent === id) out.push(k); });
+    return out;
+  }
+  function depth(id) { var d = 0; while (node(id) && node(id).parent) { id = node(id).parent; d++; } return d; }
+  function ancestors(id) { var out = []; while (id && node(id)) { out.unshift(id); id = node(id).parent; } return out; }
   function color(n) { return COLORS[n.section] || "#D4D4D4"; }
+  function plain(label) { return String(label).replace(/ \(\d+\)$/, ""); }
 
   function load() {
     return fetch("/api/graph").then(function (r) { return r.json(); }).then(function (data) {
-      all = {}; children = {};
+      all = {}; children = {}; summary = data.summary; hasKey = data.has_key;
       data.nodes.forEach(function (n) { all[n.id] = n; if (n.parent) (children[n.parent] = children[n.parent] || []).push(n.id); });
     });
   }
 
   // which nodes are on screen: the root, its sections, the path to the focus, and the focus's children
   function visibleIds() {
-    var ids = new Set(["root"].concat(children.root || []));
-    ancestors(focusId).forEach(function (a) { ids.add(a); (children[a] || []).forEach(function (c) { if (a === focusId || all[c].parent === "root") ids.add(c); }); });
-    (children[focusId] || []).forEach(function (c) { ids.add(c); });
+    var ids = new Set(["root"].concat(kids("root")));
+    ancestors(focusId).forEach(function (a) { ids.add(a); kids(a).forEach(function (c) { if (a === focusId || node(c).parent === "root") ids.add(c); }); });
+    kids(focusId).forEach(function (c) { ids.add(c); });
+    if (watching) { ancestors("job-" + watching).forEach(function (a) { ids.add(a); }); kids("job-" + watching).forEach(function (c) { ids.add(c); }); }
     if (wizard) wizard.nodes.forEach(function (w) { ids.add(w.id); });
     return ids;
   }
@@ -161,7 +197,7 @@
   function sync() {
     var ids = visibleIds(), nodes = [], links = [];
     ids.forEach(function (id) {
-      var src = all[id] || (wizard && wizard.byId[id]);
+      var src = node(id);
       if (!src) return;
       var n = nodesById[id];
       if (!n) {
@@ -173,141 +209,284 @@
       nodes.push(n);
       if (src.parent && ids.has(src.parent)) links.push({ source: src.parent, target: id, hot: ancestors(focusId).indexOf(id) !== -1 || src.parent === focusId });
     });
-    visible = { nodes: nodes, links: links };
-    Graph.graphData(visible);
+    Graph.graphData({ nodes: nodes, links: links });
   }
 
-  function radius(n) { return n.id === "root" ? 16 : n.parent === "root" ? 11 + Math.min(n.count || 0, 10) * 0.4 : n.wizard_step !== undefined ? 8 : 6.5; }
+  function radius(n) {
+    if (n.id === "root") return 16;
+    if (n.parent === "root") return 11 + Math.min(n.count || 0, 10) * 0.4;
+    if (n.job) return 9;
+    if (n.agent) return 4.5;
+    return n.wizard_step !== undefined ? 8 : 6.5;
+  }
 
   function hexA(hex, a) {                              // "#RRGGBB" + alpha -> rgba()
     var n = parseInt(hex.slice(1), 16);
     return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
   }
-  function draw(node, ctx, scale) {
-    var r = radius(node), c = color(node), active = node.id === focusId, hov = node.id === hoverId;
+  function draw(n, ctx, scale) {
+    var r = radius(n), c = color(n), active = n.id === focusId || (wizard && wizard.nodes[wizard.step] && wizard.nodes[wizard.step].id === n.id), hov = n.id === hoverId;
     // glass disc: see-through tint, soft highlight at the top, solid coloured rim, glow
-    var tint = node.disabled ? "#A3A3A3" : c, fade = node.done || node.disabled ? 0.55 : 1;
+    var tint = n.disabled ? "#A3A3A3" : n.failed ? "#F87171" : c, fade = n.disabled ? 0.55 : 1;
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.shadowColor = tint; ctx.shadowBlur = active ? 28 : hov ? 20 : 12;
-    ctx.beginPath(); ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
-    var g = ctx.createRadialGradient(node.x - r * 0.35, node.y - r * 0.45, r * 0.1, node.x, node.y, r);
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 2 * Math.PI);
+    var g = ctx.createRadialGradient(n.x - r * 0.35, n.y - r * 0.45, r * 0.1, n.x, n.y, r);
     g.addColorStop(0, hexA(tint, active ? 0.62 : 0.5)); g.addColorStop(1, hexA(tint, active ? 0.3 : 0.2));
     ctx.fillStyle = g; ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = Math.max(1.2 / scale, r * 0.09); ctx.strokeStyle = hexA(tint, 0.9); ctx.stroke();
-    ctx.restore();
-    if (active || hov) { ctx.beginPath(); ctx.arc(node.x, node.y, r + 4, 0, 2 * Math.PI); ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5 / scale; ctx.stroke(); }
-    if (node.count && node.parent === "root") {
-      ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + (8) + "px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(node.count), node.x, node.y + 0.5);
+    // working: a ring that keeps rippling out
+    if ((n.running || n.working) && !reduce) {
+      var t = (Date.now() % 1400) / 1400;
+      ctx.beginPath(); ctx.arc(n.x, n.y, r + 2 + t * (n.agent ? 6 : 10), 0, 2 * Math.PI);
+      ctx.strokeStyle = hexA(tint, 0.7 * (1 - t)); ctx.lineWidth = 1.5 / scale; ctx.stroke();
     }
-    var size = Math.max(11 / scale, node.parent === "root" || node.id === "root" ? 5.5 : 4.2);
-    ctx.font = (node.parent === "root" || node.id === "root" ? "700 " : "600 ") + size + "px Plus Jakarta Sans, sans-serif";
+    ctx.restore();
+    if (active || hov) { ctx.beginPath(); ctx.arc(n.x, n.y, r + 4, 0, 2 * Math.PI); ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5 / scale; ctx.stroke(); }
+    if (n.count && n.parent === "root") {
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "700 8px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(n.count), n.x, n.y + 0.5);
+    }
+    if (n.done && n.wizard_step !== undefined) {         // answered step: a tick inside
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "700 8px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("✓", n.x, n.y + 0.5);
+    }
+    if (n.agent && n.state === "done") { ctx.fillStyle = "#FFFFFF"; ctx.font = "700 5px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✓", n.x, n.y + 0.3); }
+    if (n.agent && n.state === "done" && !hov) return;     // finished agents: just the tick (names are in the list)
+    var big = n.parent === "root" || n.id === "root";
+    var size = Math.max((n.agent ? 9 : 11) / scale, big ? 5.5 : n.agent ? 3 : 4.2);
+    ctx.font = (big ? "700 " : "600 ") + size + "px Plus Jakarta Sans, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "top";
-    ctx.fillStyle = active ? "#FFFFFF" : "rgba(229,229,229,0.88)";
-    ctx.fillText(node.label.length > 28 ? node.label.slice(0, 27) + "…" : node.label, node.x, node.y + r + 3);
+    ctx.fillStyle = active ? "#FFFFFF" : n.agent && n.state !== "done" ? "rgba(229,229,229,0.6)" : "rgba(229,229,229,0.88)";
+    var label = n.label.length > 28 ? n.label.slice(0, 27) + "…" : n.label;
+    ctx.fillText(label, n.x, n.y + r + (active || hov ? 6 : 3.5) + 2 / scale);
   }
 
-  // put the focused node in the middle of the open space between the button wheel and the card
-  function move(node, zoom) {
-    if (!node || node.x === undefined) return;
-    var w = window.innerWidth, shift = 0;
-    if (w > 820) { var left = 330, right = card.classList.contains("show") ? 410 : 30; shift = (w / 2) - (left + (w - left - right) / 2); }
-    Graph.centerAt(node.x + shift / zoom, node.y, MOVE_MS);
-    Graph.zoom(zoom, MOVE_MS);
+  // put the focused node in the middle of the open space between the buttons and the card
+  function openSpace() {
+    var w = window.innerWidth, h = window.innerHeight, rr = rail.getBoundingClientRect(), cr = card.getBoundingClientRect(), shown = card.classList.contains("show");
+    if (w > 820) { var left = rr.right + 10, right = shown ? cr.left - 10 : w - 20; return { x: (left + right) / 2, y: 84 + (h - 84) / 2, w: right - left, h: h - 100 }; }
+    var top = shown ? cr.bottom + 6 : 120, bottom = rr.top - 6;
+    return { x: w / 2, y: (top + bottom) / 2, w: w - 16, h: Math.max(80, bottom - top) };
   }
+  var followTimer = null;
+  function move(n, zoom, quick) {
+    if (!n || n.x === undefined) return;
+    if (!quick) {                                      // circles drift a little after appearing; glide again once they settle
+      clearTimeout(followTimer);
+      var id = n.id;
+      followTimer = setTimeout(function () { if (nodesById[id] === n) move(n, zoom, true); }, MOVE_MS + 500);
+    }
+    var s = openSpace(), w = window.innerWidth, h = window.innerHeight;
+    if (w <= 820) zoom = zoom * 0.8;
+    var f = document.getElementById("graph-focus"), side = Math.min(320, s.w * 0.8, s.h * 0.9);
+    Object.assign(f.style, { left: s.x - side / 2 + "px", top: s.y - side / 2 + "px", width: side + "px", height: side + "px" });
+    var ms = quick ? (reduce ? 0 : 600) : MOVE_MS;
+    Graph.centerAt(n.x + (w / 2 - s.x) / zoom, n.y + (h / 2 - s.y) / zoom, ms);
+    Graph.zoom(zoom, ms);
+  }
+  var lastFollow = 0;
+  function follow(id) {                                // keep a growing job in view without jerking the camera every step
+    var now = Date.now(); if (now - lastFollow < 700) return; lastFollow = now;
+    setTimeout(function () { if (focusId === id) move(nodesById[id], zoomFor(id), true); }, 250);
+  }
+  function zoomFor(id) { var n = node(id) || {}; return id === "root" ? 1.6 : n.job ? 2.6 : depth(id) === 1 ? 2.4 : 3; }
 
   // ---------- focus and choices ----------
   function choose(id) {
-    var n = all[id] || (wizard && wizard.byId[id]);
-    if (!n || n.disabled) return;
+    var n = node(id);
+    if (!n) return;
+    if (n.disabled) { peekId = id; hoverId = id; renderCard(); return; }       // say why instead of doing nothing
+    peekId = null;
     if (n.wizard) return startWizard(id);
-    if (n.wizard_step !== undefined) return;          // wizard steps are driven by the card
-    if (n.go || n.post) {
+    if (n.wizard_step !== undefined || n.agent) return;
+    if (n.post) return startJob(n);
+    if (n.job && !live[id]) return watch(n.job);
+    if (n.go) {
       focusId = id; sync(); render();
       setTimeout(function () { move(nodesById[id], 3.2); }, 30);
-      setTimeout(function () { n.go ? (location.href = n.go) : submit(n); }, MOVE_MS ? MOVE_MS * 0.8 : 0);
+      setTimeout(function () { location.href = n.go; }, MOVE_MS ? MOVE_MS * 0.8 : 0);
       return;
     }
     focusId = id; sync(); render();
-    setTimeout(function () { move(nodesById[id], id === "root" ? 1.6 : depth(id) === 1 ? 2.4 : 3); }, 60);
+    setTimeout(function () { move(nodesById[id], zoomFor(id)); }, 60);
   }
 
   function back() {
     if (wizard) return wizardBack();
-    var p = all[focusId] && all[focusId].parent;
+    if (peekId) { peekId = null; renderCard(); return; }
+    var p = node(focusId) && node(focusId).parent;
     if (p) choose(p);
   }
 
-  function submit(n) {
-    var f = document.createElement("form"); f.method = "post"; f.action = n.post;
-    var i = document.createElement("input"); i.type = "hidden"; i.name = "mock"; i.value = n.mock ? "1" : ""; f.appendChild(i);
-    document.body.appendChild(f); f.submit();
+  // ---------- running work: a job node with its agents, live ----------
+  function startJob(n) {
+    var parent = n.parent;
+    fetch(n.post, { method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: "mock=" + (n.mock ? "1" : "") })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) { watch(d.job, parent, n.label); })
+      .catch(function () { window.Agency.toast("Couldn't start that. Is agency serve still running?"); });
+  }
+  function watch(jobId, parent, label) {
+    var id = "job-" + jobId, server = all[id];
+    if (watching && watching !== jobId) stopWatching();
+    watching = jobId;
+    live[id] = { id: id, job: jobId, parent: parent || (server && server.parent) || "launches", section: "launches", label: label || "Working…",
+                 running: true, status: "running", agents: [], shown: 0, events: [], title: server ? server.hint : label };
+    focusId = id; sync(); render();
+    setTimeout(function () { move(nodesById[id], zoomFor(id)); }, 80);
+    poll();
+  }
+  function stopWatching() {
+    Object.keys(live).forEach(function (k) { delete live[k]; delete nodesById[k]; });
+    watching = null;
+  }
+  var pollTimer = null, revealTimer = null;
+  function poll() {
+    clearTimeout(pollTimer);
+    if (!watching) return;
+    var jobId = watching;
+    fetch("/api/jobs/" + jobId).then(function (r) { return r.json(); }).then(function (s) {
+      if (watching !== jobId) return;
+      var j = live["job-" + jobId];
+      j.server = s; j.title = s.title; j.events = s.events; j.link = s.link; j.error = s.error;
+      reveal();
+      if (s.status === "running") pollTimer = setTimeout(poll, 1000);
+    }).catch(function () { pollTimer = setTimeout(poll, 3000); });
+  }
+  // agents appear one by one (a test run finishes in a blink, so pace it so you can see who did what)
+  function reveal() {
+    if (revealTimer || !watching) return;
+    var id = "job-" + watching, j = live[id];
+    (function step() {
+      revealTimer = null;
+      if (!live[id] || !j.server) return;
+      var list = j.server.agents, changed = false;
+      for (var i = 0; i < j.shown && i < list.length; i++) {
+        var aid = id + "-a" + i, a = live[aid];
+        if (a && a.state !== list[i].state) { a.state = list[i].state; a.working = a.state !== "done"; changed = true; }
+      }
+      if (j.shown < list.length) {
+        var k = j.shown++, ag = list[k];
+        live[id + "-a" + k] = { id: id + "-a" + k, parent: id, section: "launches", agent: true, label: ag.name, state: ag.state, working: ag.state !== "done" };
+        changed = true;
+      }
+      var allShown = j.shown >= list.length;
+      if (allShown && j.server.status !== "running" && j.running) {
+        j.running = false; j.status = j.server.status; j.failed = j.server.status === "failed";
+        j.label = j.failed ? "Stopped" : "Finished"; changed = true;
+        load().then(function () { if (focusId === id) render(); });       // new drafts, new launch kit
+      } else if (j.running) j.label = "Working… " + Math.min(j.shown, list.length) + "/" + Math.max(list.length, 1);
+      if (changed) { sync(); if (focusId === id) { render(); if (j.shown % 4 === 0 || !j.running) follow(id); } }
+      if (!allShown) revealTimer = setTimeout(step, reduce ? 0 : 160);
+    })();
   }
 
   function options() {
     if (wizard) return [];
-    var list = (children[focusId] || []).map(function (id) { return all[id]; });
-    if (focusId !== "root") list.unshift({ id: "__back", label: "Back to " + all[all[focusId].parent].label.replace(/ \(\d+\)$/, ""), back: true });
+    var f = node(focusId), list;
+    if (f && f.job) {
+      list = [];
+      if (f.status === "done") {
+        list.push({ id: "__review", label: "Review drafts", hint: "Everything the team made is waiting", href: "/queue", section: "approvals" });
+        if (f.link && f.link !== "/queue") list.push({ id: "__kit", label: "Open the launch kit", hint: "Report, landing page, files", href: f.link, section: "launches" });
+      }
+      kids(focusId).forEach(function (c) { var a = node(c); list.push({ id: c, label: a.label, hint: a.state === "done" ? "Done" : "Working…", info: true, section: "launches", working: a.state !== "done" }); });
+    } else list = kids(focusId).map(function (id) { return node(id); });
+    if (focusId !== "root") list.unshift({ id: "__back", label: "Back to " + plain(node(node(focusId).parent).label), back: true });
     return list;
   }
 
-  // ---------- the scrolling wheel ----------
+  // ---------- the button list ----------
   function renderWheel() {
-    var opts = options();
-    document.getElementById("rail-label").textContent = wizard ? "New product" : focusId === "root" ? "Where to?" : all[focusId].label.replace(/ \(\d+\)$/, "");
     wheel.innerHTML = "";
     if (wizard) {
       wizard.nodes.forEach(function (w, i) {
         var b = document.createElement("button"); b.type = "button";
-        b.innerHTML = '<span class="dot" style="color:' + (i <= wizard.step ? "#60A5FA" : "#525252") + ';background:currentColor"></span><span>' + esc(w.label) + '<span class="sub">' + esc(w.value ? String(w.value).slice(0, 40) : (i === wizard.step ? "Answering now" : "")) + "</span></span>";
+        var s = WIZARD[i], answer = w.value ? String(w.value) : "";
+        var sub = s ? (answer || (i === wizard.step ? "Answering now" : i > wizard.maxStep ? "" : s.required ? "Needed" : "Optional, skipped")) : "Check and create";
+        b.innerHTML = '<span class="dot" style="color:' + (i <= wizard.maxStep ? "#38BDF8" : "#525252") + ';background:currentColor"></span><span>' + esc(s ? s.short : "Create") +
+          (w.done ? '<span class="tick" aria-label="answered">✓</span>' : "") + '<span class="sub">' + esc(sub) + "</span></span>";
+        if (i === wizard.step) b.setAttribute("aria-current", "step");
         b.onclick = function () { if (i <= wizard.maxStep) gotoStep(i); };
         wheel.appendChild(b);
       });
       var cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "back"; cancel.textContent = "Cancel";
       cancel.onclick = function () { endWizard(); choose("products"); }; wheel.appendChild(cancel);
-      scrollWheelTo(wizard.step);
+      fit(); scrollWheelTo(wizard.step);
       return;
     }
-    opts.forEach(function (n, i) {
+    options().forEach(function (n) {
       var b = document.createElement("button"); b.type = "button"; b.dataset.id = n.id;
       if (n.back) { b.className = "back"; b.innerHTML = "<span>← " + esc(n.label) + "</span>"; b.onclick = back; }
       else {
-        b.innerHTML = '<span class="dot" style="color:' + color(n) + ';background:currentColor"></span><span>' + esc(n.label) + '<span class="sub">' + esc(n.hint || "") + "</span></span>";
-        if (n.disabled) b.disabled = true;
-        b.onclick = function () { choose(n.id); };
-        b.onmouseenter = b.onfocus = function () { hoverId = n.id; };
-        b.onmouseleave = b.onblur = function () { if (hoverId === n.id) hoverId = null; };
+        b.innerHTML = '<span class="dot' + (n.working || n.running ? " work" : "") + '" style="color:' + color(n) + ';background:currentColor"></span><span>' + esc(n.label) + '<span class="sub">' + esc(n.hint || "") + "</span></span>";
+        b.title = n.hint || "";
+        if (n.info) { b.className = "info"; b.tabIndex = -1; }
+        else if (n.href) b.onclick = function () { location.href = n.href; };
+        else {
+          if (n.disabled) { b.className = "off"; b.setAttribute("aria-disabled", "true"); }
+          b.onclick = function () { choose(n.id); };
+          b.onmouseenter = b.onfocus = function () { hoverId = n.id; };
+          b.onmouseleave = b.onblur = function () { if (hoverId === n.id) hoverId = null; };
+        }
       }
       wheel.appendChild(b);
     });
-    wheel.scrollTop = 0; lens();
-    if (!reduce) animate(wheel.querySelectorAll("button"), { opacity: [0, 1] }, { delay: window.Motion ? window.Motion.stagger(0.04) : 0, duration: 0.35 }).then(lens);
+    fit(); wheel.scrollTop = 0; lens();
+    if (!reduce) animate(wheel.querySelectorAll("button"), { opacity: [0, 1] }, { delay: window.Motion ? window.Motion.stagger(0.03) : 0, duration: 0.3 }).then(lens);
   }
+  function fit() { wheel.classList.toggle("overflow", wheel.scrollHeight > wheel.clientHeight + 4); }
 
   function scrollWheelTo(i) {
     var b = wheel.querySelectorAll("button")[i];
     if (b) wheel.scrollTo({ top: b.offsetTop - wheel.clientHeight / 2 + b.offsetHeight / 2, behavior: reduce ? "auto" : "smooth" });
   }
 
-  // wheel-picker lens: buttons near the middle grow, far ones shrink and fade
+  // when the list is longer than the panel: buttons near the middle grow, far ones shrink and fade
   function lens() {
-    var mid = wheel.getBoundingClientRect().top + wheel.clientHeight / 2, best = null, bestD = 1e9;
+    var on = wheel.classList.contains("overflow"), mid = wheel.getBoundingClientRect().top + wheel.clientHeight / 2;
     wheel.querySelectorAll("button").forEach(function (b) {
-      var r = b.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid), t = Math.min(d / (wheel.clientHeight / 2), 1);
-      if (!reduce) { b.style.transform = "scale(" + (1 - t * 0.12) + ")"; b.style.opacity = String((1 - t * 0.55) * (b.disabled ? 0.45 : 1)); }
-      b.classList.remove("near");
-      if (d < bestD) { bestD = d; best = b; }
+      var r = b.getBoundingClientRect(), t = Math.min(Math.abs(r.top + r.height / 2 - mid) / (wheel.clientHeight / 2), 1);
+      if (!reduce) b.style.transform = on ? "scale(" + (1 - t * 0.07) + ")" : "";
     });
-    if (best && !wizard) { best.classList.add("near"); hoverId = best.dataset.id || null; }
   }
   wheel.addEventListener("scroll", function () { window.requestAnimationFrame(lens); }, { passive: true });
 
-  // ---------- floating card ----------
+  // ---------- the card ----------
+  function money(v) { return "$" + Number(v || 0).toFixed(2); }
+  function homeCard() {
+    var s = summary || {}, nx = s.next || {}, pct = s.cap ? Math.min(100, (s.spend / s.cap) * 100) : 0;
+    var html = '<h2>Today</h2><p class="home-lede">' + (s.running ? s.running + " job" + (s.running === 1 ? " is" : "s are") + " running now." : "Here's where things stand.") + "</p>" +
+      '<div class="stats">' +
+      '<a class="stat" href="/queue"><small>Waiting</small><b>' + (s.pending || 0) + "</b></a>" +
+      '<div class="stat"><small>AI spend</small><b>' + money(s.spend) + '</b><div class="bar" role="img" aria-label="' + Math.round(pct) + '% of the $' + s.cap + ' limit"><span style="width:' + pct + '%"></span></div></div>' +
+      '<a class="stat" href="/products"><small>Products</small><b>' + (s.products || 0) + "</b></a>" +
+      '<a class="stat" href="/runs"><small>Launch kits</small><b>' + (s.runs || 0) + "</b></a></div>";
+    if (nx.title) html += '<div class="next"><small>Next step</small><h3>' + esc(nx.title) + "</h3><p>" + esc(nx.text) + '</p><button class="btn cta" id="next-btn" type="button">' + esc(nx.label) + "</button></div>";
+    html += '<p class="note">' + (hasKey ? "AI: " + esc(s.model || "connected") : "Test mode: no AI key yet. Runs use free example content.") + "</p>";
+    return html;
+  }
+  function jobCard(j) {
+    var list = (j.server && j.server.agents) || [], done = list.slice(0, j.shown).filter(function (a) { return a.state === "done"; }).length;
+    var pct = list.length ? Math.round((done / list.length) * 100) : 5;
+    var html = "<h2>" + esc(j.title || "Working…") + "</h2>";
+    if (j.status === "done") {
+      html += "<p>Finished. Everything the team made is waiting for your OK.</p>" + '<div class="progress"><span style="width:100%"></span></div>' +
+        '<div class="row"><a class="btn cta" href="/queue">Review drafts</a>' + (j.link && j.link !== "/queue" ? '<a class="btn" href="' + esc(j.link) + '">Open the launch kit</a>' : "") + "</div>";
+    } else if (j.status === "failed") {
+      html += '<p class="why">This run stopped: ' + esc(j.error || "unknown reason") + "</p>";
+    } else {
+      html += "<p>" + done + " of " + (list.length || "…") + " agents done. You can leave this page; the work carries on.</p>" + '<div class="progress"><span style="width:' + pct + '%"></span></div>';
+    }
+    var ev = (j.events || []).slice(-5).reverse();
+    if (ev.length) html += '<ul class="log" aria-label="Latest steps">' + ev.map(function (e) { var p = e.split(": "); return "<li><b>" + esc(p.shift()) + "</b> " + esc(p.join(": ")) + "</li>"; }).join("") + "</ul>";
+    return html;
+  }
   function renderCard() {
-    var n = wizard ? wizard.nodes[wizard.step] : (all[focusId] || {});
-    var html = "";
+    var html = "", n = peekId ? node(peekId) : node(focusId) || {};
     if (wizard) {
       var s = WIZARD[wizard.step] || null;
       html += '<div class="steps">' + wizard.nodes.map(function (_, i) { return '<span class="' + (i <= wizard.step ? "on" : "") + '"></span>'; }).join("") + "</div>";
@@ -316,28 +495,36 @@
              + '<div class="row"><button class="btn" id="w-back" type="button">Back</button><button class="btn cta" id="w-create" type="button">Create product</button></div><div class="err" id="w-err"></div>';
       } else {
         var v = wizard.data[s.field] || "";
-        html += '<h2>' + esc(s.label) + '</h2><p>Step ' + (wizard.step + 1) + " of " + WIZARD.length + (s.required ? "" : ", optional") + "</p>";
+        html += "<h2>" + esc(s.label) + "</h2><p>Step " + (wizard.step + 1) + " of " + WIZARD.length + (s.required ? "" : ", optional") + "</p>";
         if (s.type === "textarea") html += '<label class="sr" for="w-in">' + esc(s.label) + '</label><textarea id="w-in" placeholder="' + esc(s.placeholder || "") + '">' + esc(v) + "</textarea>";
         else if (s.type === "choice") html += '<div class="chips" role="group" aria-label="' + esc(s.label) + '">' + s.options.map(function (o) { return '<button type="button" class="btn pick" data-v="' + o[0] + '" aria-pressed="' + ((v || "digital") === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
         else html += '<label class="sr" for="w-in">' + esc(s.label) + '</label><input id="w-in" type="text" placeholder="' + esc(s.placeholder || "") + '" value="' + esc(v) + '">';
         html += '<div class="row"><button class="btn" id="w-back" type="button">Back</button><button class="btn go" id="w-next" type="button">Next</button></div><div class="err" id="w-err"></div>';
       }
+    } else if (peekId) {
+      html = "<h2>" + esc(plain(n.label)) + '</h2><p class="why">' + esc(n.hint || "Not available yet.") + '</p><div class="row"><button class="btn" type="button" id="peek-ok">OK</button></div>';
+    } else if (n.job) {
+      html = jobCard(n);
+    } else if (n.id === "root") {
+      html = homeCard();
     } else if (n.id) {
       if (n.image) html += '<img src="' + esc(n.image) + '" alt="">';
-      html += "<h2>" + esc(n.label.replace(/ \(\d+\)$/, "")) + "</h2>" + (n.hint ? "<p>" + esc(n.hint) + "</p>" : "");
-      var kids = (children[n.id] || []).length;
-      if (kids) html += '<p style="margin:0">' + kids + " option" + (kids === 1 ? "" : "s") + " on the left.</p>";
+      html += "<h2>" + esc(plain(n.label)) + "</h2>" + (n.hint ? "<p>" + esc(n.hint) + "</p>" : "");
+      var k = kids(n.id).length;
+      if (k) html += '<p style="margin:0">' + k + " option" + (k === 1 ? "" : "s") + " on the left.</p>";
     }
-    card.innerHTML = html;
+    var was = card.classList.contains("show") && card.dataset.for === (peekId || (wizard ? "wz" + wizard.step : focusId));
+    card.innerHTML = html; card.dataset.for = peekId || (wizard ? "wz" + wizard.step : focusId);
     card.classList.toggle("show", !!html);
-    if (html && !reduce) animate(card, { opacity: [0, 1], x: [24, 0] }, { type: "spring", bounce: 0.25, duration: 0.5 }); else card.style.opacity = html ? 1 : 0;
-    document.getElementById("announce").textContent = wizard ? (WIZARD[wizard.step] ? WIZARD[wizard.step].label : "Ready to create") : (n.label || "");
+    if (html && !reduce && !was) animate(card, { opacity: [0, 1], x: [24, 0] }, { type: "spring", bounce: 0.25, duration: 0.5 }); else card.style.opacity = html ? 1 : 0;
+    document.getElementById("announce").textContent = wizard ? (WIZARD[wizard.step] ? WIZARD[wizard.step].label : "Ready to create") : plain(n.label || "");
+    var nb = document.getElementById("next-btn");
+    if (nb) nb.onclick = function () { var nx = summary.next; if (nx.go) location.href = nx.go; else if (nx.focus) choose(nx.focus); };
+    var ok = document.getElementById("peek-ok"); if (ok) ok.onclick = function () { peekId = null; renderCard(); };
     bindWizardCard();
   }
 
-  function placeCard() { /* the card is a fixed panel; the camera keeps the focus in the open space */ }
-
-  // ---------- new product wizard: each answer becomes a node ----------
+  // ---------- new product questions: each answer becomes a node ----------
   function startWizard(fromId) {
     wizard = { from: fromId, step: 0, maxStep: 0, data: {}, nodes: [], byId: {} };
     focusId = fromId;
@@ -347,12 +534,10 @@
   function addStepNode(i) {
     var parent = i === 0 ? wizard.from : wizard.nodes[i - 1].id;
     var s = WIZARD[i], id = "wz-" + i;
-    var node = { id: id, parent: parent, section: "wizard", wizard_step: i, label: s ? s.label : "Create" };
-    wizard.nodes[i] = node; wizard.byId[id] = node;
+    var n = { id: id, parent: parent, section: "wizard", wizard_step: i, label: s ? s.short : "Create" };
+    wizard.nodes[i] = n; wizard.byId[id] = n;
   }
-  function gotoStep(i) {
-    wizard.step = i; renderAll();
-  }
+  function gotoStep(i) { wizard.step = i; renderAll(); }
   function wizardBack() { if (wizard.step === 0) { endWizard(); choose("products"); } else gotoStep(wizard.step - 1); }
   function endWizard() { if (!wizard) return; wizard.nodes.forEach(function (w) { delete nodesById[w.id]; }); wizard = null; }
   function nextStep() {
@@ -360,9 +545,10 @@
     if (s.type !== "choice") wizard.data[s.field] = input.value.trim();
     else wizard.data[s.field] = wizard.data[s.field] || "digital";
     if (s.required && !wizard.data[s.field]) { err.textContent = "This one is needed."; input.focus(); return; }
-    var node = wizard.nodes[wizard.step]; node.value = wizard.data[s.field]; node.done = true;
-    node.label = s.field === "type" ? (s.options.find(function (o) { return o[0] === wizard.data.type; }) || [0, "Digital"])[1]
-               : (wizard.data[s.field] ? String(wizard.data[s.field]).slice(0, 24) : s.label + " (skipped)");
+    var n = wizard.nodes[wizard.step];
+    n.value = s.type === "choice" ? (s.options.find(function (o) { return o[0] === wizard.data.type; }) || [0, "Digital"])[1] : wizard.data[s.field];
+    n.done = !!wizard.data[s.field];
+    n.label = s.short;
     var next = wizard.step + 1;
     if (!wizard.nodes[next]) addStepNode(next);
     wizard.maxStep = Math.max(wizard.maxStep, next);
@@ -376,7 +562,7 @@
       .then(function (res) {
         if (!res.ok) { err.textContent = res.j.error || "That didn't work. Try again."; btn.disabled = false; btn.textContent = "Create product"; return; }
         var slug = res.j.slug; endWizard();
-        return load().then(function () { focusId = "product-" + slug; renderAll(); });
+        return load().then(function () { focusId = "product-" + slug; renderAll(); window.Agency.toast("Created " + esc(res.j.name) + ". Try a free test launch next."); });
       })
       .catch(function () { err.textContent = "Couldn't reach the dashboard. Is agency serve still running?"; btn.disabled = false; btn.textContent = "Create product"; });
   }
@@ -395,42 +581,40 @@
     }
   }
 
-  // ---------- path ----------
-  function renderPath() {
-    var nav = document.getElementById("path"), ids = ancestors(focusId);
+  // ---------- where you are (top of the button list) ----------
+  function renderTrail() {
+    var nav = document.getElementById("trail"), ids = ancestors(focusId);
     nav.innerHTML = "";
     ids.forEach(function (id, i) {
       if (i) { var s = document.createElement("span"); s.className = "sep"; s.textContent = "›"; nav.appendChild(s); }
-      var b = document.createElement("button"); b.type = "button"; b.textContent = all[id].label.replace(/ \(\d+\)$/, "");
-      if (i === ids.length - 1 && !wizard) b.setAttribute("aria-current", "page");
+      var b = document.createElement("button"); b.type = "button"; b.textContent = id === "root" ? "Home" : plain(node(id).label);
+      if (i === ids.length - 1 && !wizard) b.setAttribute("aria-current", "location");
       b.onclick = function () { endWizard(); choose(id); };
       nav.appendChild(b);
     });
-    if (wizard && focusId !== "product-new") { var s2 = document.createElement("span"); s2.className = "sep"; s2.textContent = "›"; nav.appendChild(s2); var t = document.createElement("button"); t.textContent = "New product"; t.setAttribute("aria-current", "page"); nav.appendChild(t); }
   }
 
-  function render() { renderWheel(); renderCard(); renderPath(); }
+  function render() { renderWheel(); renderCard(); renderTrail(); }
   function renderAll() {
     sync(); render();
     setTimeout(function () {
       var target = wizard ? nodesById[wizard.nodes[wizard.step].id] : nodesById[focusId];
-      move(target, wizard ? 3.4 : focusId === "root" ? 1.6 : depth(focusId) === 1 ? 2.4 : 3);
+      move(target, wizard ? 3.4 : zoomFor(focusId));
     }, 80);
   }
-
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   // ---------- keyboard ----------
   document.addEventListener("keydown", function (e) {
     var tag = (e.target.tagName || "").toLowerCase();
     if (e.key === "Escape") { e.preventDefault(); back(); return; }
     if (tag === "input" || tag === "textarea" || tag === "select") return;
-    var btns = Array.prototype.slice.call(wheel.querySelectorAll("button:not([disabled])"));
+    var btns = Array.prototype.slice.call(wheel.querySelectorAll("button:not(.info)"));
     var i = btns.indexOf(document.activeElement);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      if (!btns.length) return;
       var j = i === -1 ? 0 : Math.max(0, Math.min(btns.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
-      btns[j].focus(); btns[j].scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      btns[j].focus(); btns[j].scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     } else if (e.key === "Backspace") { e.preventDefault(); back(); }
   });
 
@@ -440,8 +624,6 @@
     .nodeId("id")
     .nodeCanvasObject(draw)
     .nodePointerAreaPaint(function (n, c, ctx) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 6, 0, 2 * Math.PI); ctx.fill(); })
-    .linkColor(function (l) { return l.hot ? "rgba(229,229,229,0.55)" : "rgba(163,163,163,0.18)"; })
-    .linkWidth(function (l) { return l.hot ? 1.6 : 0.8; })
     .linkCanvasObjectMode(function () { return "replace"; })
     .linkCanvasObject(function (l, ctx, scale) {            // stop lines at the circle edges (circles are see-through)
       var a = l.source, b = l.target;
@@ -456,26 +638,38 @@
     .linkDirectionalParticles(function (l) { return reduce ? 0 : l.hot ? 3 : 1; })
     .linkDirectionalParticleWidth(function (l) { return l.hot ? 2.4 : 1.4; })
     .linkDirectionalParticleSpeed(0.006)
-    .linkDirectionalParticleColor(function (l) { return color(typeof l.target === "object" ? l.target : all[l.target] || {}); })
-    .onNodeClick(function (n) { if (wizard && n.wizard_step !== undefined) { if (n.wizard_step <= wizard.maxStep) gotoStep(n.wizard_step); return; } if (wizard) endWizard(); choose(n.id); })
-    .onNodeHover(function (n) { hoverId = n ? n.id : null; document.getElementById("graph").style.cursor = n ? "pointer" : ""; })
+    .linkDirectionalParticleColor(function (l) { return color(typeof l.target === "object" ? l.target : node(l.target) || {}); })
+    .onNodeClick(function (n) {
+      if (wizard && n.wizard_step !== undefined) { if (n.wizard_step <= wizard.maxStep) gotoStep(n.wizard_step); return; }
+      if (n.agent) return;
+      if (wizard) endWizard();
+      choose(n.id);
+    })
+    .onNodeHover(function (n) { hoverId = n ? n.id : null; document.getElementById("graph").style.cursor = n && !n.agent ? "pointer" : ""; })
     .autoPauseRedraw(false)
     .d3VelocityDecay(0.35)
     .enableNodeDrag(true);
-  Graph.d3Force("charge").strength(function (n) { return n.id === "root" ? -420 : n.parent === "root" ? -260 : -120; });
-  Graph.d3Force("link").distance(function (l) { var s = typeof l.source === "object" ? l.source : all[l.source]; return s && s.id === "root" ? 95 : 48; }).strength(0.9);
+  Graph.d3Force("charge").strength(function (n) { return n.id === "root" ? -420 : n.parent === "root" ? -260 : n.agent ? -40 : -120; });
+  Graph.d3Force("link").distance(function (l) {
+    var s = typeof l.source === "object" ? l.source : node(l.source), t = typeof l.target === "object" ? l.target : node(l.target);
+    return s && s.id === "root" ? 95 : t && t.agent ? 26 : 48;
+  }).strength(0.9);
 
   load().then(function () {
-    var start = new URLSearchParams(location.search).get("focus");
-    if (start && all[start] && all[start].wizard) {        // e.g. ?focus=product-new opens the questions
-      focusId = all[start].parent; renderAll();
+    var start = new URLSearchParams(location.search).get("focus"), n = start && all[start];
+    if (n && (n.wizard || n.post || n.disabled)) {        // e.g. ?focus=product-new opens the questions; an action node starts it
+      focusId = n.parent; renderAll();
       setTimeout(function () { choose(start); }, MOVE_MS ? 500 : 0);
-      return;
+    } else if (n && n.job) {
+      focusId = n.parent; renderAll(); watch(n.job);
+    } else {
+      if (n) focusId = start;
+      renderAll();
     }
-    if (start && all[start]) focusId = start;
-    renderAll();
+    if (start) history.replaceState(null, "", "/");
+    setTimeout(function () { window.dispatchEvent(new Event("agency:map-ready")); }, MOVE_MS + 200);
   });
-  window.addEventListener("resize", function () { Graph.width(window.innerWidth).height(window.innerHeight); });
+  window.addEventListener("resize", function () { Graph.width(window.innerWidth).height(window.innerHeight); fit(); renderAll(); });
 })();
 </script>
 </body>

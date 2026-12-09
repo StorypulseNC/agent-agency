@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import re
 import json
 import os
 import secrets
@@ -62,10 +63,10 @@ class Jobs:
         self.items: dict[str, dict[str, Any]] = {}
         self.lock = threading.Lock()
 
-    def start(self, title: str, make_coro: Callable[[Callable[[str, str], None]], Any]) -> str:
+    def start(self, title: str, make_coro: Callable[[Callable[[str, str], None]], Any], **meta: Any) -> str:
         job_id = uuid.uuid4().hex[:8]
         job = {"id": job_id, "title": title, "status": "running", "events": [], "result": None, "error": None,
-               "started": datetime.now(timezone.utc).strftime("%H:%M:%S")}
+               "started": datetime.now(timezone.utc).strftime("%H:%M:%S"), **meta}
         with self.lock:
             self.items[job_id] = job
 
@@ -85,6 +86,34 @@ class Jobs:
 
     def recent(self) -> list[dict]:
         return sorted(self.items.values(), key=lambda j: j["started"], reverse=True)[:10]
+
+    def running(self) -> list[dict]:
+        return [j for j in self.recent() if j["status"] == "running"]
+
+
+def job_link(job: dict) -> str | None:
+    """Where a finished job's results are: its launch kit, or the approvals inbox."""
+    if job["status"] != "done":
+        return None
+    res = job.get("result")
+    run_id = getattr(res, "run_id", None) or (res[0] if isinstance(res, tuple) else None) or (res if isinstance(res, str) else None)
+    return f"/runs/{run_id}" if run_id else "/queue"
+
+
+def job_state(job: dict) -> dict:
+    """A job as the map sees it: status plus each agent and whether it has finished."""
+    agents: dict[str, str] = {}
+    for e in job["events"]:
+        who, _, what = e.partition(": ")
+        if who == "Program Manager":
+            continue
+        name = who.split(" (")[0]
+        agents[name] = "done" if what.startswith("done") or agents.get(name) == "done" else "working"
+    if job["status"] != "running":
+        agents = {k: "done" for k in agents} if job["status"] == "done" else agents
+    return {"id": job["id"], "title": job["title"], "status": job["status"], "product": job.get("product"),
+            "action": job.get("action"), "events": job["events"][-8:], "error": job["error"],
+            "agents": [{"name": k, "state": v} for k, v in agents.items()], "link": job_link(job)}
 
 
 # ---- helpers -----------------------------------------------------------------------------------
@@ -221,13 +250,14 @@ def _edited_content(original, form) -> Any:
     return content
 
 
-def build_graph() -> dict:
+def build_graph(jobs: "Jobs | None" = None) -> dict:
     """The node tree for the graph cloud. Each node: id, label, parent, section, plus an
     optional `go` (link), `post` (form action) or `wizard` that runs when it's chosen."""
     config.load_env()
     store = _store()
     pending = store.list_approvals("pending")
-    has_key = Router(config.load_models()).has_any_model()
+    router = Router(config.load_models())
+    has_key = router.has_any_model()
     products = _products()
     runs = _runs()
     nodes: list[dict] = [{"id": "root", "label": "Agent Agency", "section": "root", "hint": "Pick where to go"}]
@@ -280,8 +310,63 @@ def build_graph() -> dict:
 
     add("settings", "Settings", "root", "settings", hint="Models, budget, look")
     add("settings-open", "Open settings", "settings", "settings", go="/settings")
-    add("settings-summary", "Classic overview", "settings", "settings", go="/summary", hint="The tile view of everything")
-    return {"nodes": nodes, "has_key": has_key, "pending": len(pending)}
+    add("settings-summary", "List view", "settings", "settings", go="/summary", hint="Everything as tiles and lists")
+
+    ids = {n["id"] for n in nodes}
+    running = jobs.running() if jobs else []
+    for j in running:
+        parent = f"product-{j.get('product')}" if f"product-{j.get('product')}" in ids else "launches"
+        add(f"job-{j['id']}", "Working…", parent, "launches", job=j["id"], running=True, hint=j["title"])
+
+    settings = config.load_settings()
+    if pending:
+        nxt = {"title": f"{len(pending)} draft{'' if len(pending) == 1 else 's'} waiting for you",
+               "text": "Check each one, fix anything that's off, and approve what's ready.", "label": "Review drafts", "go": "/queue"}
+    elif not products:
+        nxt = {"title": "Add your first product", "text": "Answer a few questions. The team does the rest.",
+               "label": "New product", "focus": "product-new"}
+    elif not runs:
+        nxt = {"title": "Run your first launch", "text": "A free test run shows the whole process with example content.",
+               "label": f"Test launch {products[0][1].name}", "focus": f"product-{products[0][1].slug}-test"}
+    elif not has_key:
+        nxt = {"title": "Add an AI key", "text": "Real research and drafts need one. In PowerShell, run: agency setup",
+               "label": "Open settings", "go": "/settings"}
+    else:
+        nxt = {"title": "Bring in your results", "text": "Import how your ads did. The reviewer says what to scale, fix or stop.",
+               "label": "Add results", "go": "/results"}
+    summary = {"pending": len(pending), "products": len(products), "runs": len(runs), "running": len(running),
+               "spend": round(_budget(settings).month_spend(), 2), "cap": settings.get("budget", {}).get("monthly_cap_usd", 150),
+               "model": (router.summary() or {}).get("smart") if has_key else None, "next": nxt}
+    return {"nodes": nodes, "has_key": has_key, "pending": len(pending), "summary": summary}
+
+
+def palette_items(jobs: "Jobs | None" = None) -> list[dict]:
+    """Everything Ctrl+K can jump to: map places, actions and each waiting draft."""
+    graph = build_graph(jobs)
+    by_id = {n["id"]: n for n in graph["nodes"]}
+
+    def plain(label: str) -> str:
+        return re.sub(r" \(\d+\)$", "", label)
+
+    def trail(n: dict) -> str:
+        names, p = [], n.get("parent")
+        while p and p != "root":
+            names.insert(0, plain(by_id[p]["label"]))
+            p = by_id[p].get("parent")
+        return " › ".join(names)
+
+    items = []
+    for n in graph["nodes"]:
+        if n["id"] == "root" or n.get("job"):
+            continue
+        go = n.get("go") or f"/?focus={n['id']}"
+        items.append({"label": plain(n["label"]), "where": trail(n), "hint": n.get("hint") or "", "go": go,
+                      "section": n.get("section"), "disabled": bool(n.get("disabled"))})
+    names = {pr.slug: pr.name for _, pr in _products()}
+    for i in _store().list_approvals("pending")[:200]:
+        items.append({"label": i["title"], "where": f"Approvals › {KIND_LABELS.get(i['kind'], i['kind'])} · {names.get(i['product'], i['product'])}", "hint": i["agent"],
+                      "go": f"/queue?item={i['id']}", "section": "approvals", "disabled": False})
+    return items
 
 
 # ---- app -------------------------------------------------------------------------------------------
@@ -333,7 +418,18 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
 
     @app.get("/api/graph")
     def graph_data():
-        return JSONResponse(build_graph())
+        return JSONResponse(build_graph(jobs))
+
+    @app.get("/api/palette")
+    def palette():
+        return JSONResponse({"items": palette_items(jobs)})
+
+    @app.get("/api/jobs/{job_id}")
+    def job_api(job_id: str):
+        j = jobs.items.get(job_id)
+        if not j:
+            return JSONResponse({"error": "No such job"}, 404)
+        return JSONResponse(job_state(j))
 
     @app.post("/api/products")
     async def api_create_product(request: Request):
@@ -394,7 +490,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         return RedirectResponse(f"/products/{profile.slug}#media", 303)
 
     @app.post("/products/{slug}/run/{action}")
-    def product_action(slug: str, action: str, mock: str = Form("")):
+    def product_action(request: Request, slug: str, action: str, mock: str = Form("")):
         path = _product_path(slug)
         profile = load_profile(path)
         is_mock = bool(mock)
@@ -415,7 +511,11 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             make = lambda ev: run_coach(profile, None, mock=is_mock, on_event=ev)
         else:
             raise HTTPException(404, "Unknown action")
-        job_id = jobs.start(f"{action} · {profile.name}{' (test)' if is_mock else ''}", make)
+        names = {"launch": "Launch", "grow": "Growth agents", "review": "Review", "redteam": "Red team", "coach": "Coach"}
+        title = f"{'Test ' + names[action].lower() if is_mock and action == 'launch' else names[action]}: {profile.name}"
+        job_id = jobs.start(title, make, product=profile.slug, action=action, mock=is_mock)
+        if "application/json" in request.headers.get("accept", ""):
+            return JSONResponse({"job": job_id})
         return RedirectResponse(f"/jobs/{job_id}", 303)
 
     @app.get("/products/{slug}", response_class=HTMLResponse)
@@ -495,12 +595,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         j = jobs.items.get(job_id)
         if not j:
             raise HTTPException(404, "No such job")
-        link = None
-        res = j.get("result")
-        if j["status"] == "done":
-            run_id = getattr(res, "run_id", None) or (res[0] if isinstance(res, tuple) else None) or (res if isinstance(res, str) else None)
-            link = f"/runs/{run_id}" if run_id else "/queue"
-        return page(request, "job.html", job=j, link=link)
+        return page(request, "job.html", job=j, link=job_link(j))
 
     # ---- runs -------------------------------------------------------------------------------------
     @app.get("/runs", response_class=HTMLResponse)
@@ -569,7 +664,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
 
     # ---- approval queue -----------------------------------------------------------------------------
     @app.get("/queue", response_class=HTMLResponse)
-    def queue(request: Request, status: str = "pending", kind: str = "", item: int = 0):
+    def queue(request: Request, status: str = "pending", kind: str = "", item: int = 0, done: int = 0, did: str = "", undone: int = 0):
         store = _store()
         everything = store.list_approvals(None if status == "all" else status)
         counts: dict[str, int] = {}
@@ -586,10 +681,13 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
                     kind_counts=sorted(counts.items(), key=lambda kv: KIND_ORDER.get(kv[0], 99)),
                     kind_labels=KIND_LABELS, assets={i["id"]: _assets(i) for i in items},
                     products_by_slug={pr.slug: pr.name for _, pr in _products()}, run_pending=pending_by_run,
-                    selected_id=item)
+                    selected_id=item, done_item=store.get_approval(done) if done else None, did=did if did in ("approved", "rejected") else "",
+                    undone=undone)
 
     @app.post("/queue/{item_id}/{decision}")
     async def decide(item_id: int, decision: str, request: Request):
+        if decision == "undo":
+            return undo_decision(item_id)
         form = await request.form()
         note = str(form.get("note", ""))
         store = _store()
@@ -615,7 +713,18 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         qs = "&".join(part for part in qs.split("&") if part.split("=")[0] in ("status", "kind"))
         nxt = str(form.get("next", "")).strip()
         target = f"/queue?{quote(qs, safe='=&')}" + (f"&item={int(nxt)}" if nxt.isdigit() else "")
+        target += f"&done={item_id}&did={'approved' if decision == 'approve' else 'rejected'}"
         return RedirectResponse(target, 303)
+
+    def undo_decision(item_id: int):
+        store = _store()
+        item = store.get_approval(item_id)
+        if not item:
+            raise HTTPException(404, "No such item")
+        if item["kind"] == "skill-update" and item["status"] == "approved":
+            return RedirectResponse("/coach", 303)  # skill changes are undone on the Coach page
+        store.reopen(item_id)
+        return RedirectResponse(f"/queue?item={item_id}&undone=1", 303)
 
     @app.post("/queue/run/{run_id}/approve-all")
     def approve_run(run_id: str):

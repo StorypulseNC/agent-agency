@@ -348,3 +348,44 @@ def test_graph_home_data_and_wizard(client, root):
     assert ids["product-plot-doctor-launch"]["disabled"]  # no AI key in tests
     assert all(n.get("parent") in ids for n in graph["nodes"] if n["id"] != "root")
     assert client.get("/summary").status_code == 200
+
+
+def test_map_summary_jobs_search_and_undo(client, root):
+    import time
+
+    client.post("/api/products", json={"name": "Plot Doctor", "description": "Fixes plot holes"})
+    graph = client.get("/api/graph").json()
+    assert graph["summary"]["products"] == 1 and graph["summary"]["next"]["focus"] == "product-plot-doctor-test"
+
+    # the map starts a job and watches it as JSON
+    r = client.post("/products/plot-doctor/run/launch", data={"mock": "1"}, headers={"Accept": "application/json"})
+    job = r.json()["job"]
+    for _ in range(100):
+        state = client.get(f"/api/jobs/{job}").json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert state["status"] == "done", state
+    assert state["link"].startswith("/runs/") and state["product"] == "plot-doctor"
+    names = [a["name"] for a in state["agents"]]
+    assert "Copywriter" in names and all(a["state"] == "done" for a in state["agents"])
+    assert client.get("/api/jobs/nope").status_code == 404
+
+    # quick search lists places, actions and waiting drafts, without counts in the path
+    items = client.get("/api/palette").json()["items"]
+    labels = {i["label"] for i in items}
+    assert {"Approvals", "Products", "Test launch (free)"} <= labels
+    assert any(i["go"].startswith("/queue?item=") for i in items)
+    assert not any("(" in i["where"].split("›")[0] for i in items if i["where"])
+
+    # approve, then undo
+    item = client.get("/api/palette").json()["items"][-1]["go"].split("=")[1]
+    r = client.post(f"/queue/{item}/approve", data={"qs": "status=pending"}, follow_redirects=False)
+    assert f"done={item}" in r.headers["location"] and "did=approved" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert "Undo" in page and f"/queue/{item}/undo" in page
+    r = client.post(f"/queue/{item}/undo", follow_redirects=False)
+    assert r.headers["location"].startswith(f"/queue?item={item}")
+    from agency.store import Store
+    from agency import config
+    assert Store(config.DATA_DIR / "agency.db").get_approval(int(item))["status"] == "pending"

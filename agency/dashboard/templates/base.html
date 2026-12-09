@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/shell.css">
 <style>
   /* Design system: design-system/agent-agency/MASTER.md (UI UX Pro Max:
      App Shell pattern, Flat Design style, trust blue + orange CTA, Plus Jakarta Sans). */
@@ -15,7 +16,7 @@
     --color-accent: #EA580C; --color-accent-hover: #C2410C; --color-on-accent: #000000;
     --color-background: #F8FAFC; --color-foreground: #1E293B;
     --color-card: #FFFFFF; --color-muted: #E9EFF8; --color-muted-foreground: #475569;
-    --color-border: #E2E8F0; --color-ring: #2563EB;
+    --color-border: #E2E8F0; --color-ring: #2563EB; --color-pal: #FFFFFF;
     --color-success: #15803D; --color-success-bg: #DCFCE7; --color-success-fg: #166534;
     --color-warning-bg: #FEF3C7; --color-warning-fg: #92400E;
     --color-destructive: #DC2626; --color-destructive-bg: #FEE2E2; --color-destructive-fg: #991B1B;
@@ -47,7 +48,7 @@
     --color-warning-bg: rgba(245, 158, 11, 0.12); --color-warning-fg: #FCD34D; --color-warning-border: rgba(245, 158, 11, 0.3);
     --color-destructive: #F87171; --color-destructive-bg: rgba(239, 68, 68, 0.14); --color-destructive-fg: #FCA5A5; --color-destructive-border: rgba(239, 68, 68, 0.4);
     --color-reject-hover-border: rgba(239, 68, 68, 0.6); --color-focus-soft: rgba(212, 212, 212, 0.3); --color-on-primary-muted: #E5E5E5;
-    --radius: 12px; --radius-lg: 18px;
+    --radius: 12px; --radius-lg: 18px; --color-pal: #171717;
   }
 
   [data-theme="cloud"] body {
@@ -69,6 +70,7 @@
     [data-theme="cloud"] .topbar, [data-theme="cloud"] .panel, [data-theme="cloud"] .tile, [data-theme="cloud"] .inbox, [data-theme="cloud"] .item { backdrop-filter: none; }
   }
 
+  [data-theme="midnight"], [data-theme="oled"], [data-theme="aurora"] { --color-pal: #0F172A; }
   /* ---- Other themes (from UI UX Pro Max dark styles). Pick one in Settings. ---- */
   /* 1. Midnight Slate: Dark Mode, slate surfaces, brand blue + orange kept. */
   [data-theme="midnight"] {
@@ -134,22 +136,6 @@
   a, button, summary, select, label[for] { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 4px; }
 
-  /* top bar: brand, sections (same colours as the map), actions */
-  .topbar { position: sticky; top: 12px; z-index: 5; margin: 12px 18px 0; min-height: 60px; padding: 8px 12px 8px 16px;
-            display: flex; align-items: center; gap: var(--space-md); justify-content: space-between;
-            background: var(--color-card); border: 1px solid var(--color-border); border-radius: 18px; }
-  .mark { display: flex; align-items: center; gap: 10px; font: 800 17px var(--font-heading); color: var(--color-foreground) !important; text-decoration: none; flex: none; }
-  .mark .logo { width: 32px; height: 32px; border-radius: 9px; background: #2563EB; display: grid; place-items: center; color: #fff; }
-  .mark .logo svg { width: 18px; height: 18px; }
-  .nav { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; min-width: 0; }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav a { --sec: var(--color-muted-foreground); color: var(--color-muted-foreground) !important; text-decoration: none; white-space: nowrap;
-           display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
-           font-weight: 600; font-size: 14px; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
-  .nav a:hover { color: var(--color-foreground) !important; background: var(--color-muted); }
-  .nav a.on { color: var(--color-foreground) !important; background: var(--color-muted); border-color: var(--color-border); }
-  .nav .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sec); box-shadow: 0 0 10px var(--sec); flex: none; }
-  .nav .count { background: var(--color-accent); color: var(--color-on-accent); border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 700; }
   .crumbs { padding: var(--space-lg) var(--space-xl) 0; max-width: 1320px; margin: 0 auto; }
   .crumb { font-weight: 600; color: var(--color-muted-foreground); font-size: 13px; }
   .crumb b { color: var(--color-foreground); }
@@ -214,9 +200,6 @@
   kbd { font: 600 11px var(--font-body); border: 1px solid var(--color-border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--color-surface); color: var(--color-muted-foreground); }
 
   @media (max-width: 900px) {
-    .topbar { flex-wrap: wrap; margin: 8px; top: 8px; }
-    .topbar .actions { display: none; }
-    .nav { order: 3; width: 100%; }
     .crumbs { padding: var(--space-md) var(--space-md) 0; }
     main { padding: var(--space-md); }
   }
@@ -224,25 +207,12 @@
   {% block style %}{% endblock %}
 </style>
 </head>
-<body>
-{% set here = request.url.path %}
-<header class="topbar">
-  <a class="mark" href="/" title="Back to the map"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-12 3 7 3-4 5 9"/></svg></span>Agent Agency</a>
-  <nav class="nav" aria-label="Main">
-    <a href="/" style="--sec:#E5E5E5" class="{{ 'on' if here == '/' }}"><span class="dot" aria-hidden="true"></span>Map</a>
-    <a href="/queue" style="--sec:#F59E0B" class="{{ 'on' if here.startswith('/queue') }}"><span class="dot" aria-hidden="true"></span>Approvals{% if pending_count %}<span class="count" aria-label="{{ pending_count }} waiting">{{ pending_count }}</span>{% endif %}</a>
-    <a href="/products" style="--sec:#3B82F6" class="{{ 'on' if here.startswith('/products') }}"><span class="dot" aria-hidden="true"></span>Products</a>
-    <a href="/runs" style="--sec:#A78BFA" class="{{ 'on' if here.startswith('/runs') or here.startswith('/jobs') }}"><span class="dot" aria-hidden="true"></span>Launch kits</a>
-    <a href="/results" style="--sec:#22C55E" class="{{ 'on' if here.startswith('/results') }}"><span class="dot" aria-hidden="true"></span>Results</a>
-    <a href="/coach" style="--sec:#EC4899" class="{{ 'on' if here.startswith('/coach') }}"><span class="dot" aria-hidden="true"></span>Coach</a>
-    <a href="/settings" style="--sec:#A3A3A3" class="{{ 'on' if here.startswith('/settings') }}"><span class="dot" aria-hidden="true"></span>Settings</a>
-  </nav>
-  <div class="actions">
-    <a class="btn small go" href="/?focus=product-new">New product</a>
-  </div>
-</header>
+<body data-page="{% block page %}page{% endblock %}">
+{% include "_topbar.html" %}
 <div class="crumbs"><div class="crumb">{% block crumb %}{% endblock %}</div></div>
 <main id="main">{% block body %}{% endblock %}</main>
 <p class="foot-note">Nothing is published or sent until you approve it.</p>
+<script src="/static/shell.js"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

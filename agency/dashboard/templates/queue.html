@@ -10,8 +10,9 @@
   .seg a.on { background: var(--color-primary); color: #fff; }
   .toolbar select { width: auto; min-width: 180px; }
   .toolbar input[type=search] { width: 240px; }
-  .inbox { display: grid; grid-template-columns: 380px minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); min-height: 70vh; overflow: hidden; }
-  .rows { border-right: 1px solid var(--color-border); overflow-y: auto; max-height: calc(100vh - 210px); }
+  .inbox { display: grid; grid-template-columns: 380px minmax(0, 1fr); align-items: start; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); min-height: 70vh; overflow: clip; }
+  /* the list stays put while the draft scrolls; Approve and Reject stay pinned to the bottom of the screen */
+  .rows { position: sticky; top: 84px; border-right: 1px solid var(--color-border); overflow-y: auto; max-height: calc(100vh - 96px); }
   .group { position: sticky; top: 0; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 1; }
   .group b { font-size: 13px; } .group form { margin: 0; }
   .row { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-decoration: none; color: var(--color-foreground); min-height: 60px; transition: background-color .15s ease; }
@@ -23,13 +24,14 @@
   .row .s { font-size: 12px; color: var(--color-muted-foreground); }
   .row .flag { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
   .row .flag.block { background: var(--color-destructive); }
-  .detail { display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 210px); }
+  .detail { display: flex; flex-direction: column; min-width: 0; min-height: 70vh; border-left: 1px solid var(--color-border); margin-left: -1px; }
   .detail .dhead { padding: var(--space-lg) var(--space-lg) var(--space-md); border-bottom: 1px solid var(--color-border); }
   .detail .dhead h2 { margin: 0 0 6px; font-size: 20px; }
-  .detail .dbody { padding: var(--space-lg); overflow-y: auto; flex: 1; }
-  .detail .dfoot { border-top: 1px solid var(--color-border); padding: var(--space-md) var(--space-lg); background: var(--color-background); display: flex; gap: var(--space-sm); align-items: flex-start; flex-wrap: wrap; }
+  .detail .dbody { padding: var(--space-lg); flex: 1; }
+  .detail .dfoot { position: sticky; bottom: 0; z-index: 2; border-top: 1px solid var(--color-border); padding: var(--space-md) var(--space-lg); background: var(--color-pal, var(--color-background)); display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; border-radius: 0 0 var(--radius-lg) 0; box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.25); }
   .detail .dfoot form { display: flex; gap: var(--space-sm); align-items: center; }
-  .detail .dfoot .rej { flex: 1; min-width: 260px; }
+  .detail .dfoot .rej { flex: 1; min-width: 240px; }
+  .hint-keys { width: 100%; }
   .detail .dfoot .rej input { flex: 1; }
   .flags { list-style: none; padding: 0; margin: 0 0 var(--space-md); display: flex; flex-direction: column; gap: 8px; }
   .flags li { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--color-warning-bg); color: var(--color-warning-fg); border: 1px solid var(--color-warning-border); }
@@ -66,7 +68,8 @@
   .angles div { background: var(--color-background); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
   .hooks li { margin: 8px 0; font: 700 16px var(--font-heading); }
   .kv { display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; margin: 0; } .kv dt { color: var(--color-muted-foreground); font-size: 14px; } .kv dd { margin: 0; }
-  @media (max-width: 1100px) { .inbox { grid-template-columns: 1fr; } .rows { max-height: 340px; border-right: 0; border-bottom: 1px solid var(--color-border); } .detail { max-height: none; } .imgcard { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .inbox { grid-template-columns: 1fr; } .rows { position: static; max-height: 340px; border-right: 0; border-bottom: 1px solid var(--color-border); } .detail { border-left: 0; margin: 0; } .detail .dfoot { border-radius: 0; } .imgcard { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .hint-keys { display: none; } }
 {% endblock %}
 {% block body %}
 {% set icons = {
@@ -159,7 +162,7 @@
         <input type="text" name="note" id="reject-note" placeholder="Why not? Helps the agents improve" aria-label="Reason for rejecting">
         <button class="btn reject">Reject</button>
       </form>
-      <div class="hint-keys" style="width:100%"><kbd>J</kbd> <kbd>K</kbd> next and previous · <kbd>A</kbd> approve · <kbd>R</kbd> write a reason · <kbd>E</kbd> edit</div>
+      <div class="hint-keys"><kbd>J</kbd> <kbd>K</kbd> next and previous · <kbd>A</kbd> approve · <kbd>R</kbd> write a reason · <kbd>E</kbd> edit</div>
     </div>
     {% endif %}
   </section>
@@ -185,5 +188,16 @@
   });
 })();
 </script>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if done_item %}
+<script>
+  Agency.toast({{ ((('Approved' if did == 'approved' else 'Rejected') ~ ' “' ~ done_item.title|truncate(48) ~ '”')|e|string)|tojson }}
+    {% if not (done_item.kind == 'skill-update' and did == 'approved') %}+ '<form method="post" action="/queue/{{ done_item.id }}/undo"><button type="submit">Undo</button></form>'{% endif %}, 9000);
+  history.replaceState(null, "", location.pathname + location.search.replace(/&?(done|did)=[^&]*/g, ""));
+</script>
+{% elif undone %}
+<script>Agency.toast("Moved back to waiting. It's selected again.", 5000); history.replaceState(null, "", location.pathname + location.search.replace(/&?undone=1/, ""));</script>
 {% endif %}
 {% endblock %}
