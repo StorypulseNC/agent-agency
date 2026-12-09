@@ -148,7 +148,7 @@ def _product_for_run(run_dir: Path) -> ProductProfile | None:
 
 
 THEMES = {
-    "cloud": "Night sky (default)",
+    "cloud": "Graphite (default)",
     "light": "Light",
     "midnight": "Midnight Slate",
     "oled": "OLED Black",
