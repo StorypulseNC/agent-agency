@@ -22,10 +22,11 @@
   #graph { position: fixed; inset: 0; }
 
   /* top bar */
-  .top { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-         padding: 18px 26px; pointer-events: none; z-index: 3; }
+  .top { position: fixed; top: 12px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+         min-height: 60px; padding: 8px 12px 8px 16px; z-index: 3; border-radius: 18px; border: 1px solid var(--line);
+         background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .top > * { pointer-events: auto; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; color: var(--ink); text-decoration: none; }
   .brand .logo { width: 32px; height: 32px; border-radius: 9px; background: #2563EB; display: grid; place-items: center; }
   .path { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
   .path button { font: inherit; color: var(--muted); background: none; border: 0; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
@@ -101,7 +102,7 @@
   <nav class="path" id="path" aria-label="Where you are"></nav>
   <div class="links">
     {% if pending_count %}<a class="pending" href="/queue">{{ pending_count }} waiting for you</a>{% endif %}
-    <a href="/summary">Classic view</a>
+    <a href="/summary">List view</a>
   </div>
 </header>
 
@@ -444,6 +445,11 @@
 
   load().then(function () {
     var start = new URLSearchParams(location.search).get("focus");
+    if (start && all[start] && all[start].wizard) {        // e.g. ?focus=product-new opens the questions
+      focusId = all[start].parent; renderAll();
+      setTimeout(function () { choose(start); }, MOVE_MS ? 500 : 0);
+      return;
+    }
     if (start && all[start]) focusId = start;
     renderAll();
   });

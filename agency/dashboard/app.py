@@ -148,7 +148,8 @@ def _product_for_run(run_dir: Path) -> ProductProfile | None:
 
 
 THEMES = {
-    "light": "Light (default)",
+    "cloud": "Night sky (default)",
+    "light": "Light",
     "midnight": "Midnight Slate",
     "oled": "OLED Black",
     "aurora": "Aurora Glass",
@@ -314,7 +315,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         chosen = request.query_params.get("theme", "")
         theme = chosen if chosen in THEMES else request.cookies.get("theme", "")
         if theme not in THEMES:
-            theme = config.load_settings().get("dashboard", {}).get("theme", "light")
+            theme = config.load_settings().get("dashboard", {}).get("theme", "cloud")
         response = TEMPLATES.TemplateResponse(request, name, {"pending_count": pending, "theme": theme, "themes": THEMES, **ctx})
         if chosen in THEMES:
             response.set_cookie("theme", chosen, max_age=60 * 60 * 24 * 365, samesite="lax")
