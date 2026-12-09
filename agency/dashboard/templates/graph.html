@@ -179,16 +179,27 @@
 
   function radius(n) { return n.id === "root" ? 16 : n.parent === "root" ? 11 + Math.min(n.count || 0, 10) * 0.4 : n.wizard_step !== undefined ? 8 : 6.5; }
 
+  function hexA(hex, a) {                              // "#RRGGBB" + alpha -> rgba()
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+  }
   function draw(node, ctx, scale) {
     var r = radius(node), c = color(node), active = node.id === focusId, hov = node.id === hoverId;
+    // glass disc: see-through tint, soft highlight at the top, solid coloured rim, glow
+    var tint = node.disabled ? "#A3A3A3" : c, fade = node.done || node.disabled ? 0.55 : 1;
     ctx.save();
-    ctx.shadowColor = c; ctx.shadowBlur = active ? 28 : hov ? 20 : 12;
+    ctx.globalAlpha = fade;
+    ctx.shadowColor = tint; ctx.shadowBlur = active ? 28 : hov ? 20 : 12;
     ctx.beginPath(); ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
-    ctx.fillStyle = node.disabled ? "rgba(163,163,163,0.35)" : c; ctx.globalAlpha = node.done ? 0.55 : 1; ctx.fill();
+    var g = ctx.createRadialGradient(node.x - r * 0.35, node.y - r * 0.45, r * 0.1, node.x, node.y, r);
+    g.addColorStop(0, hexA(tint, active ? 0.62 : 0.5)); g.addColorStop(1, hexA(tint, active ? 0.3 : 0.2));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(1.2 / scale, r * 0.09); ctx.strokeStyle = hexA(tint, 0.9); ctx.stroke();
     ctx.restore();
     if (active || hov) { ctx.beginPath(); ctx.arc(node.x, node.y, r + 4, 0, 2 * Math.PI); ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5 / scale; ctx.stroke(); }
     if (node.count && node.parent === "root") {
-      ctx.fillStyle = "#0A0A0A"; ctx.font = "700 " + (8) + "px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + (8) + "px Plus Jakarta Sans, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(String(node.count), node.x, node.y + 0.5);
     }
     var size = Math.max(11 / scale, node.parent === "root" || node.id === "root" ? 5.5 : 4.2);
@@ -431,6 +442,17 @@
     .nodePointerAreaPaint(function (n, c, ctx) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(n.x, n.y, radius(n) + 6, 0, 2 * Math.PI); ctx.fill(); })
     .linkColor(function (l) { return l.hot ? "rgba(229,229,229,0.55)" : "rgba(163,163,163,0.18)"; })
     .linkWidth(function (l) { return l.hot ? 1.6 : 0.8; })
+    .linkCanvasObjectMode(function () { return "replace"; })
+    .linkCanvasObject(function (l, ctx, scale) {            // stop lines at the circle edges (circles are see-through)
+      var a = l.source, b = l.target;
+      if (typeof a !== "object" || typeof b !== "object" || a.x === undefined || b.x === undefined) return;
+      var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ra = radius(a) + 1, rb = radius(b) + 1;
+      if (d <= ra + rb) return;
+      var ux = dx / d, uy = dy / d;
+      ctx.beginPath(); ctx.moveTo(a.x + ux * ra, a.y + uy * ra); ctx.lineTo(b.x - ux * rb, b.y - uy * rb);
+      ctx.strokeStyle = l.hot ? "rgba(229,229,229,0.55)" : "rgba(163,163,163,0.18)";
+      ctx.lineWidth = (l.hot ? 1.6 : 0.8) / scale; ctx.stroke();
+    })
     .linkDirectionalParticles(function (l) { return reduce ? 0 : l.hot ? 3 : 1; })
     .linkDirectionalParticleWidth(function (l) { return l.hot ? 2.4 : 1.4; })
     .linkDirectionalParticleSpeed(0.006)
