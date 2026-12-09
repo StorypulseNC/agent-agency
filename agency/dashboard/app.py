@@ -33,7 +33,7 @@ from ..web import WebTools
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 MD = MarkdownIt("commonmark").enable("table")
-PUBLIC_PREFIXES = ("/lp/", "/api/chat/", "/health", "/media/")
+PUBLIC_PREFIXES = ("/lp/", "/api/chat/", "/health", "/media/", "/static/")
 CHAT_LIMIT_PER_HOUR = 30  # per visitor IP; the monthly budget cap still applies on top
 
 
@@ -220,9 +220,75 @@ def _edited_content(original, form) -> Any:
     return content
 
 
+def build_graph() -> dict:
+    """The node tree for the graph cloud. Each node: id, label, parent, section, plus an
+    optional `go` (link), `post` (form action) or `wizard` that runs when it's chosen."""
+    config.load_env()
+    store = _store()
+    pending = store.list_approvals("pending")
+    has_key = Router(config.load_models()).has_any_model()
+    products = _products()
+    runs = _runs()
+    nodes: list[dict] = [{"id": "root", "label": "Agent Agency", "section": "root", "hint": "Pick where to go"}]
+
+    def add(node_id, label, parent, section, **extra):
+        nodes.append({"id": node_id, "label": label, "parent": parent, "section": section, **extra})
+
+    add("approvals", f"Approvals ({len(pending)})" if pending else "Approvals", "root", "approvals",
+        hint=f"{len(pending)} drafts are waiting for you" if pending else "Nothing waiting right now", count=len(pending))
+    counts: dict[str, int] = {}
+    for i in pending:
+        counts[i["kind"]] = counts.get(i["kind"], 0) + 1
+    add("approvals-all", "Review everything", "approvals", "approvals", go="/queue", hint="Open the approvals inbox")
+    for kind, n in sorted(counts.items(), key=lambda kv: KIND_ORDER.get(kv[0], 99)):
+        add(f"approvals-{kind}", f"{KIND_LABELS.get(kind, kind)} ({n})", "approvals", "approvals", go=f"/queue?kind={kind}",
+            hint=f"Review {n} {KIND_LABELS.get(kind, kind).lower()}")
+
+    add("products", "Products", "root", "products", hint=f"{len(products)} product{'' if len(products) == 1 else 's'}", count=len(products))
+    add("product-new", "New product", "products", "products", wizard="product", hint="Answer a few questions, one at a time")
+    for _path, prof in products:
+        pid = f"product-{prof.slug}"
+        cover = next((m for m in prof.media if m.kind == "image"), None)
+        add(pid, prof.name, "products", "products", image=f"/media/{prof.slug}/{cover.file}" if cover else None,
+            hint=prof.description[:140])
+        add(f"{pid}-test", "Test launch (free)", pid, "products", post=f"/products/{prof.slug}/run/launch", mock=True,
+            hint="The whole team runs with example content")
+        add(f"{pid}-launch", "Launch", pid, "products", post=f"/products/{prof.slug}/run/launch", mock=False, disabled=not has_key,
+            hint="Real research and drafts" if has_key else "Needs an AI key first: run agency setup")
+        add(f"{pid}-grow", "Growth agents", pid, "products", post=f"/products/{prof.slug}/run/grow", mock=not has_key,
+            hint="Offers, SEO, onboarding, affiliates")
+        add(f"{pid}-edit", "Photos and details", pid, "products", go=f"/products/{prof.slug}", hint="Add photos, edit the description")
+
+    add("launches", "Launch kits", "root", "launches", hint=f"{len(runs)} run{'' if len(runs) == 1 else 's'} so far", count=len(runs))
+    add("launches-all", "See all launch kits", "launches", "launches", go="/runs")
+    for r in runs[:6]:
+        add(f"run-{r['id']}", r["when"], "launches", "launches", go=f"/runs/{r['id']}",
+            hint=("Test run: " if r["mock"] else "") + r["id"])
+
+    add("results", "Results", "root", "results", hint="What to scale, fix or stop")
+    add("results-import", "Import results", "results", "results", go="/results", hint="Upload a CSV from your ad platform")
+    for _path, prof in products:
+        add(f"results-{prof.slug}", f"Review {prof.name}", "results", "results", post=f"/products/{prof.slug}/run/review",
+            mock=not has_key, hint="Campaign Reviewer verdicts and ideas")
+
+    add("coach", "Coach", "root", "coach", hint="Improve the agents from your feedback")
+    if products:
+        add("coach-run", "Look for improvements", "coach", "coach", post=f"/products/{products[0][1].slug}/run/coach",
+            mock=not has_key, hint="Tests better instructions against the current ones")
+    add("coach-skills", "Skills and history", "coach", "coach", go="/coach", hint="See and undo changes")
+
+    add("settings", "Settings", "root", "settings", hint="Models, budget, look")
+    add("settings-open", "Open settings", "settings", "settings", go="/settings")
+    add("settings-summary", "Classic overview", "settings", "settings", go="/summary", hint="The tile view of everything")
+    return {"nodes": nodes, "has_key": has_key, "pending": len(pending)}
+
+
 # ---- app -------------------------------------------------------------------------------------------
 def create_app(enable_scheduler: bool = True) -> FastAPI:
     app = FastAPI(title="Agent Agency", docs_url=None, redoc_url=None)
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
     jobs = Jobs()
     app.state.jobs = jobs
     chat_limiter = RateLimiter(CHAT_LIMIT_PER_HOUR)
@@ -260,6 +326,40 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         return {"ok": True}
 
     @app.get("/", response_class=HTMLResponse)
+    def graph_home(request: Request):
+        """The graph cloud: every section as a node; the camera moves as you navigate."""
+        return TEMPLATES.TemplateResponse(request, "graph.html", {"pending_count": len(_store().list_approvals("pending"))})
+
+    @app.get("/api/graph")
+    def graph_data():
+        return JSONResponse(build_graph())
+
+    @app.post("/api/products")
+    async def api_create_product(request: Request):
+        body = await request.json()
+        name = str(body.get("name", "")).strip()
+        description = str(body.get("description", "")).strip()
+        if not name or not description:
+            return JSONResponse({"error": "A name and a description are needed."}, 400)
+        price = str(body.get("price", "")).strip().replace("$", "")
+        try:
+            price_value = float(price) if price else None
+        except ValueError:
+            return JSONResponse({"error": "The price should be a number, like 47."}, 400)
+        kind = body.get("type", "digital")
+        profile = ProductProfile(
+            name=name, description=description, type=kind if kind in ("digital", "physical", "service", "client") else "digital",
+            price=price_value, audience=str(body.get("audience", "")).strip(), promise=str(body.get("promise", "")).strip(),
+        )
+        profile.key = profile.slug
+        config.PRODUCTS_DIR.mkdir(exist_ok=True)
+        path = config.PRODUCTS_DIR / f"{profile.slug}.yaml"
+        if path.exists():
+            return JSONResponse({"error": f"There's already a product called {name}. Pick another name."}, 400)
+        save_profile(profile, path)
+        return JSONResponse({"slug": profile.slug, "name": profile.name})
+
+    @app.get("/summary", response_class=HTMLResponse)
     def overview(request: Request):
         config.load_env()
         settings, models = config.load_settings(), config.load_models()

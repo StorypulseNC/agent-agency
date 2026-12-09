@@ -66,6 +66,7 @@ Coach improves the agents from real results.
 | `agency/ads.py` | CSV export of approved ads |
 | `agency/product_media.py` | Owner photos/videos in `media/<slug>/`, listed with captions in the profile; used by images (`product_media`), video scenes (`media`) and the landing page (`hero_media`, `gallery`) |
 | `agency/dashboard/` | FastAPI dashboard, background jobs, scheduler, password gate, chat rate limit |
+| `agency/dashboard/templates/graph.html` + `/api/graph` | Home page: graph cloud (force-graph, MIT) where the camera glides to each section; scrolling button wheel; new-product wizard as a chain of nodes (`POST /api/products`); Motion (MIT) for UI animation. Libraries vendored in `dashboard/static/vendor/` (works offline). Old tile overview at `/summary`. Add new sections as nodes in `build_graph()` |
 | `agency/report.py` | Markdown launch kit |
 
 ## Conventions

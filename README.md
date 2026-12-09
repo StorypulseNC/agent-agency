@@ -21,8 +21,9 @@ pip install -e ".[dev]"
 agency serve
 ```
 
-Open **http://localhost:8000**. Go to **Products**, click **test** next to
-**Run launch**, then review everything under **Approvals**.
+Open **http://localhost:8000**. The home screen is a moving map of your agency: pick
+**Products** on the left (or click the node), then **New product** to add one step by
+step, then **Test launch (free)**. Review everything under **Approvals**.
 
 - If `Activate.ps1` is blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then try again.
 - Every new PowerShell window: `cd $HOME\agent-agency` then `.venv\Scripts\Activate.ps1`.

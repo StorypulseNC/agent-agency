@@ -325,3 +325,26 @@ def test_product_media_flow(client, root):
 
     client.post("/products/book-coach/media/cover-shot.png/delete")
     assert not load_profile(root / "products" / "book-coach.yaml").media
+
+
+def test_graph_home_data_and_wizard(client, root):
+    home = client.get("/")
+    assert home.status_code == 200 and "force-graph.min.js" in home.text
+    assert client.get("/static/vendor/force-graph.min.js").status_code == 200
+    assert client.get("/static/vendor/motion.js").status_code == 200
+
+    r = client.post("/api/products", json={"name": "Plot Doctor", "description": ""})
+    assert r.status_code == 400 and "description" in r.json()["error"]
+    r = client.post("/api/products", json={"name": "Plot Doctor", "description": "Fixes plot holes", "price": "$29", "type": "digital"})
+    assert r.json() == {"slug": "plot-doctor", "name": "Plot Doctor"}
+    assert client.post("/api/products", json={"name": "Plot Doctor", "description": "again"}).status_code == 400
+    assert load_profile(root / "products" / "plot-doctor.yaml").price == 29
+
+    graph = client.get("/api/graph").json()
+    ids = {n["id"]: n for n in graph["nodes"]}
+    assert {"root", "approvals", "products", "launches", "results", "coach", "settings", "product-new"} <= set(ids)
+    assert ids["product-plot-doctor"]["parent"] == "products"
+    assert ids["product-plot-doctor-test"]["post"] == "/products/plot-doctor/run/launch" and ids["product-plot-doctor-test"]["mock"]
+    assert ids["product-plot-doctor-launch"]["disabled"]  # no AI key in tests
+    assert all(n.get("parent") in ids for n in graph["nodes"] if n["id"] != "root")
+    assert client.get("/summary").status_code == 200
