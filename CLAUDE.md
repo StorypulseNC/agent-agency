@@ -64,6 +64,7 @@ Coach improves the agents from real results.
 | `agency/growth.py` | Growth workflow (6 agents) |
 | `agency/coach.py` | Performance Coach (signals → proposal → safety check → blind A/B test → queue) and Skill Librarian (apply, history, undo) |
 | `agency/ads.py` | CSV export of approved ads |
+| `agency/product_media.py` | Owner photos/videos in `media/<slug>/`, listed with captions in the profile; used by images (`product_media`), video scenes (`media`) and the landing page (`hero_media`, `gallery`) |
 | `agency/dashboard/` | FastAPI dashboard, background jobs, scheduler, password gate, chat rate limit |
 | `agency/report.py` | Markdown launch kit |
 
@@ -75,13 +76,14 @@ Coach improves the agents from real results.
   tests. CI runs on Windows and Ubuntu (`.github/workflows/tests.yml`).
 - Keys only in `.env` (gitignored). Never print or log keys.
 - Commit on a branch and open a PR unless the owner says otherwise.
-- Every new agent: skill folder + schema + entry in `team.py` (mock comes free via `generic`). Never call a real API in tests.
+- Every new agent: skill folder + schema + entry in `team.py` (mock comes free via `generic`).
+- Products have a fixed `key` (slug) so renaming keeps media and history; look products up by slug, never by name. Never call a real API in tests.
 
 ## Status
 
 **Done:** all four phases in a first version. Launch pipeline with 19 agents in one run;
-dashboard (products, run buttons, approvals with edit/approve-all, runs, landing page +
-chat, results import, coach, settings); Campaign Reviewer; Red Team; growth agents;
+redesigned dashboard (sidebar layout; Approvals shows realistic previews with field
+editing; product pages with photo/video manager; job progress; results; coach; settings); Campaign Reviewer; Red Team; growth agents;
 Performance Coach with safety check, blind tests and undo; Remotion video template
 (renders verified); Dockerfile; 44 offline tests; CI on Windows and Ubuntu.
 
@@ -97,7 +99,6 @@ platform; cloud host.
 **Good next steps:**
 1. First real run with the owner's key; tune skills from the results.
 2. Connectors above, one at a time, each with dry-run + approval.
-3. Edit-in-place forms in the approval queue instead of raw JSON.
 4. Vector search (Chroma) for the knowledge base when research volume grows.
 5. Client workspaces (per-client data, brand file and products) for agency use.
 

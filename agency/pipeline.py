@@ -180,6 +180,17 @@ def make_context(profile: ProductProfile, mock: bool, root: Path, env: dict | No
     return ctx, budget, Store(data_dir / "agency.db"), settings, models
 
 
+def profile_for_run(run_dir: Path) -> ProductProfile | None:
+    """The product profile a run was made for (saved with the run's first agent)."""
+    for name in ("strategist-intake.input.json", "program-manager.input.json"):
+        f = run_dir / name
+        if f.exists():
+            return ProductProfile.model_validate(json.loads(f.read_text(encoding="utf-8"))["profile"])
+    for f in run_dir.glob("*.input.json"):
+        return ProductProfile.model_validate(json.loads(f.read_text(encoding="utf-8"))["profile"])
+    return None
+
+
 def new_run_id(profile: ProductProfile, mock: bool, kind: str = "") -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     return f"{profile.slug}-{kind + '-' if kind else ''}{stamp}{'-mock' if mock else ''}"
@@ -270,7 +281,7 @@ async def run_pipeline(
     ctx.log("Compliance Checker", f"{len(issues)} issues ({sum(i.severity == 'block' for i in issues)} must-fix)")
 
     # Landing page HTML and video props (free: no AI calls)
-    (run_dir / "landing.html").write_text(render_landing(profile, landing), encoding="utf-8")
+    (run_dir / "landing.html").write_text(render_landing(profile, landing, media_base=f"../../media/{profile.slug}/"), encoding="utf-8")
     write_props(run_dir, video_props(profile, videos))
 
     # 7. Approval queue

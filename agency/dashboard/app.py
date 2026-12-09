@@ -33,7 +33,7 @@ from ..web import WebTools
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 MD = MarkdownIt("commonmark").enable("table")
-PUBLIC_PREFIXES = ("/lp/", "/api/chat/", "/health")
+PUBLIC_PREFIXES = ("/lp/", "/api/chat/", "/health", "/media/")
 CHAT_LIMIT_PER_HOUR = 30  # per visitor IP; the monthly budget cap still applies on top
 
 
@@ -136,10 +136,81 @@ def _budget(settings: dict) -> Budget:
 
 
 def _product_for_run(run_dir: Path) -> ProductProfile | None:
-    inp = run_dir / "strategist-intake.input.json"
-    if inp.exists():
-        return ProductProfile.model_validate(json.loads(inp.read_text(encoding="utf-8"))["profile"])
-    return None
+    from ..pipeline import profile_for_run
+
+    run_profile = profile_for_run(run_dir)
+    if run_profile is None:
+        return None
+    for _path, current in _products():  # prefer the current profile (new photos, edits)
+        if current.slug == run_profile.slug:
+            return current
+    return run_profile
+
+
+KIND_LABELS = {
+    "strategy": "Strategy", "ad": "Ads", "image": "Images", "video": "Videos", "video-hooks": "Video hooks",
+    "landing-page": "Landing page", "sales-page": "Sales page outline", "email": "Emails", "social": "Social posts",
+    "outreach": "Outreach", "reply": "Comment replies", "suggestion": "Ideas to try", "skill-update": "Skill updates",
+    "offer-tests": "Offer tests", "seo-plan": "SEO plan", "onboarding": "Onboarding", "support-faq": "Support FAQ",
+    "testimonial-request": "Testimonial request", "affiliate-program": "Affiliate program",
+}
+KIND_ORDER = {k: n for n, k in enumerate(KIND_LABELS)}
+
+
+def _assets(item: dict) -> dict:
+    """URLs of generated files for a draft: its image, rendered video, landing page, product photo."""
+    import re as _re
+
+    out: dict[str, str] = {}
+    run_dir = config.RUNS_DIR / item["run_id"]
+    m = _re.match(r"(Image|Video) (\d+)", item["title"])
+    if m and run_dir.is_dir():
+        n = m.group(2)
+        if m.group(1) == "Image":
+            for ext in ("png", "svg", "jpg", "webp"):
+                if (run_dir / "images" / f"image-{n}.{ext}").exists():
+                    out["image"] = f"/runs/{item['run_id']}/files/images/image-{n}.{ext}"
+                    break
+        elif (run_dir / "videos" / f"video-{n}.mp4").exists():
+            out["video"] = f"/runs/{item['run_id']}/files/videos/video-{n}.mp4"
+    c = item["content"]
+    if isinstance(c, dict) and c.get("product_media"):
+        out["product"] = f"/media/{item['product']}/{c['product_media']}"
+    if item["kind"] == "ad" and "image" not in out:
+        # show the first image made in the same launch, so the ad preview isn't empty
+        for ext in ("png", "svg"):
+            if (run_dir / "images" / f"image-1.{ext}").exists():
+                out["image"] = f"/runs/{item['run_id']}/files/images/image-1.{ext}"
+                break
+    if item["kind"] == "landing-page" and (run_dir / "landing-page-builder.json").exists():
+        out["landing"] = f"/lp/{item['run_id']}"
+    return out
+
+
+def _edited_content(original, form) -> Any:
+    """Rebuilds a draft from the edit form (f__ text, l__ lists, n__ numbers, j__ JSON).
+    Returns None when the form holds no edits."""
+    keys = [k for k in form.keys() if k[:3] in ("f__", "l__", "n__", "j__")]
+    if not keys:
+        return None
+    if not isinstance(original, dict):
+        lines = str(form.get("l__", ""))
+        return [x.strip() for x in lines.splitlines() if x.strip()]
+    content = dict(original)
+    for key in keys:
+        prefix, name, value = key[:3], key[3:], str(form.get(key, ""))
+        if prefix == "f__":
+            content[name] = value.replace("\r\n", "\n")
+        elif prefix == "l__":
+            content[name] = [x.strip() for x in value.splitlines() if x.strip()]
+        elif prefix == "n__":
+            content[name] = float(value) if "." in value else int(value or 0)
+        else:
+            try:
+                content[name] = json.loads(value)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"The field {name} is not valid: {exc}")
+    return content
 
 
 # ---- app -------------------------------------------------------------------------------------------
@@ -199,14 +270,15 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             channels=[c.strip() for c in channels.split(",") if c.strip()],
             proof=[p.strip() for p in proof.splitlines() if p.strip()],
         )
+        profile.key = profile.slug
         config.PRODUCTS_DIR.mkdir(exist_ok=True)
         path = config.PRODUCTS_DIR / f"{profile.slug}.yaml"
         if path.exists():
             raise HTTPException(400, f"A product named {profile.slug} already exists")
         save_profile(profile, path)
-        return RedirectResponse("/products", 303)
+        return RedirectResponse(f"/products/{profile.slug}#media", 303)
 
-    @app.post("/products/{slug}/{action}")
+    @app.post("/products/{slug}/run/{action}")
     def product_action(slug: str, action: str, mock: str = Form("")):
         path = _product_path(slug)
         profile = load_profile(path)
@@ -230,6 +302,78 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             raise HTTPException(404, "Unknown action")
         job_id = jobs.start(f"{action} · {profile.name}{' (test)' if is_mock else ''}", make)
         return RedirectResponse(f"/jobs/{job_id}", 303)
+
+    @app.get("/products/{slug}", response_class=HTMLResponse)
+    def product_detail(request: Request, slug: str, error: str = ""):
+        path = _product_path(slug)
+        profile = load_profile(path)
+        runs = [r for r in _runs() if r["id"].startswith(slug + "-")]
+        return page(request, "product.html", p=profile, file=path.name, runs=runs, error=error)
+
+    @app.post("/products/{slug}/edit")
+    async def product_edit(slug: str, request: Request):
+        path = _product_path(slug)
+        form = await request.form()
+        current = load_profile(path)
+        data = current.model_dump()
+        data["key"] = current.slug  # renaming keeps the same ID, photos and history
+        for field in ("name", "description", "type", "audience", "promise", "brand_voice", "sales_page", "notes", "currency"):
+            if field in form:
+                data[field] = str(form[field]).strip()
+        price = str(form.get("price", "")).strip()
+        data["price"] = float(price) if price else None
+        for field in ("channels", "competitors", "regions"):
+            if field in form:
+                data[field] = [x.strip() for x in str(form[field]).replace("\n", ",").split(",") if x.strip()]
+        if "proof" in form:
+            data["proof"] = [x.strip() for x in str(form["proof"]).splitlines() if x.strip()]
+        save_profile(ProductProfile.model_validate(data), path)  # file name (and media folder) keep the original slug
+        return RedirectResponse(f"/products/{slug}", 303)
+
+    @app.post("/products/{slug}/media")
+    async def media_upload(slug: str, request: Request):
+        from ..product_media import add_media
+
+        path = _product_path(slug)
+        form = await request.form()
+        caption = str(form.get("caption", ""))
+        errors = []
+        for upload in form.getlist("files"):
+            if not getattr(upload, "filename", ""):
+                continue
+            try:
+                add_media(path, await upload.read(), upload.filename, caption)
+            except ValueError as exc:
+                errors.append(f"{upload.filename}: {exc}")
+        suffix = ("?error=" + " ".join(errors)) if errors else ""
+        return RedirectResponse(f"/products/{slug}{suffix}#media", 303)
+
+    @app.post("/products/{slug}/media/{file}/caption")
+    def media_caption(slug: str, file: str, caption: str = Form("")):
+        from ..product_media import update_caption
+
+        update_caption(_product_path(slug), file, caption)
+        return RedirectResponse(f"/products/{slug}#media", 303)
+
+    @app.post("/products/{slug}/media/{file}/delete")
+    def media_delete(slug: str, file: str):
+        from ..product_media import remove_media
+
+        remove_media(_product_path(slug), file)
+        return RedirectResponse(f"/products/{slug}#media", 303)
+
+    @app.get("/media/{slug}/{file}")
+    def media_file(slug: str, file: str):
+        """Public: product photos appear on public landing pages."""
+        from ..product_media import existing
+
+        profile = load_profile(_product_path(slug))
+        path = existing(profile, file)
+        if not path:
+            raise HTTPException(404, "No such file")
+        import mimetypes
+
+        return Response(path.read_bytes(), media_type=mimetypes.guess_type(path.name)[0] or "application/octet-stream")
 
     @app.get("/jobs/{job_id}", response_class=HTMLResponse)
     def job(request: Request, job_id: str):
@@ -257,6 +401,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         return page(request, "run.html", run_id=run_id, html=html, files=files,
                     has_landing=(d / "landing.html").exists(),
                     videos=sorted(p.name for p in (d / "videos").glob("*")) if (d / "videos").exists() else [],
+                    mp4s=sorted(p.name for p in (d / "videos").glob("*.mp4")) if (d / "videos").exists() else [],
                     images=sorted(p.name for p in (d / "images").glob("*")) if (d / "images").exists() else [])
 
     @app.get("/runs/{run_id}/files/{name:path}")
@@ -283,7 +428,8 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             raise HTTPException(404, "No landing page in this run")
         lp = LandingPage.model_validate_json(page_file.read_text(encoding="utf-8"))
         mock = "1" if run_id.endswith("-mock") else ""
-        return HTMLResponse(render_landing(profile, lp, chat_endpoint=f"/api/chat/{run_id}{'?mock=1' if mock else ''}"))
+        return HTMLResponse(render_landing(profile, lp, chat_endpoint=f"/api/chat/{run_id}{'?mock=1' if mock else ''}",
+                                           media_base=f"/media/{profile.slug}/"))
 
     @app.post("/api/chat/{run_id}")
     async def chat(run_id: str, request: Request, mock: str = ""):
@@ -308,27 +454,37 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
 
     # ---- approval queue -----------------------------------------------------------------------------
     @app.get("/queue", response_class=HTMLResponse)
-    def queue(request: Request, status: str = "pending"):
-        items = _store().list_approvals(None if status == "all" else status)
+    def queue(request: Request, status: str = "pending", kind: str = ""):
+        store = _store()
+        everything = store.list_approvals(None if status == "all" else status)
+        counts: dict[str, int] = {}
+        for i in everything:
+            counts[i["kind"]] = counts.get(i["kind"], 0) + 1
+        items = [i for i in everything if not kind or i["kind"] == kind]
         groups: dict[str, list] = {}
-        for i in items:
-            groups.setdefault(i["run_id"], []).append(i)
-        return page(request, "queue.html", groups=groups, status=status,
-                    pretty=lambda c: json.dumps(c, indent=2, ensure_ascii=False))
+        for i in reversed(items):  # newest launch first
+            groups.setdefault(i["run_id"], []).insert(0, i)
+        pending_by_run: dict[str, int] = {}
+        for i in store.list_approvals("pending"):
+            pending_by_run[i["run_id"]] = pending_by_run.get(i["run_id"], 0) + 1
+        return page(request, "queue.html", groups=groups, status=status, kind=kind, total=len(everything),
+                    kind_counts=sorted(counts.items(), key=lambda kv: KIND_ORDER.get(kv[0], 99)),
+                    kind_labels=KIND_LABELS, assets={i["id"]: _assets(i) for i in items},
+                    products_by_slug={pr.slug: pr.name for _, pr in _products()}, run_pending=pending_by_run)
 
     @app.post("/queue/{item_id}/{decision}")
-    def decide(item_id: int, decision: str, note: str = Form(""), content: str = Form("")):
+    async def decide(item_id: int, decision: str, request: Request):
+        form = await request.form()
+        note = str(form.get("note", ""))
         store = _store()
         item = store.get_approval(item_id)
         if not item:
             raise HTTPException(404, "No such item")
         if decision == "approve":
-            new_content = None
-            if content.strip():
-                try:
-                    new_content = json.loads(content)
-                except json.JSONDecodeError as exc:
-                    raise HTTPException(400, f"That edit is not valid JSON: {exc}")
+            try:
+                new_content = _edited_content(item["content"], form)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
             store.decide(item_id, "approved", note, new_content)
             if item["kind"] == "skill-update":
                 from ..coach import apply_proposal
@@ -337,7 +493,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             store.decide(item_id, "rejected", note)
         else:
             raise HTTPException(404, "Unknown decision")
-        return RedirectResponse("/queue", 303)
+        return RedirectResponse(str(request.headers.get("referer") or "/queue").split("#")[0] + f"#item-{item_id}", 303)
 
     @app.post("/queue/run/{run_id}/approve-all")
     def approve_run(run_id: str):

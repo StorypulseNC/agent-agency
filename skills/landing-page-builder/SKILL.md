@@ -17,3 +17,8 @@ description: "Write the full landing page content from the strategy and copy, st
 ## Rules
 - Use real proof from the profile only; otherwise describe the process.
 - Short paragraphs. Plain words. Brand voice from the profile.
+
+## Owner's product photos and videos
+- Set `hero_media` to the photo or video that best shows the product (from the
+  profile's `media` list) and `gallery` to up to 6 more that prove what's inside.
+- Only use file names from the list; leave both empty if there is no media.

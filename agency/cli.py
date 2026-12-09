@@ -39,6 +39,8 @@ app.add_typer(metrics_app, name="metrics")
 ads_app = typer.Typer(help="Export approved ads.", no_args_is_help=True)
 app.add_typer(ads_app, name="ads")
 coach_app = typer.Typer(help="Performance Coach: improve agents from feedback and results.")
+media_app = typer.Typer(help="Your product photos and videos (agents use them in ads, videos and pages).", no_args_is_help=True)
+app.add_typer(media_app, name="media")
 app.add_typer(coach_app, name="coach")
 console = Console()
 
@@ -301,7 +303,10 @@ def images(
     settings = config.load_settings()
     b = settings.get("budget", {})
     budget = Budget(config.DATA_DIR / "spend.json", b.get("monthly_cap_usd", 150), b.get("per_run_cap_usd", 5))
-    paths = _run_async(generate_images(concepts, _run_dir(run_id) / "images", config.load_models(), dict(os.environ), mock, budget))
+    from .pipeline import profile_for_run
+
+    profile = profile_for_run(_run_dir(run_id))
+    paths = _run_async(generate_images(concepts, _run_dir(run_id) / "images", config.load_models(), dict(os.environ), mock, budget, profile))
     for pth in paths:
         console.print(f"Saved {pth}")
     if any(pth.suffix == ".svg" for pth in paths):
@@ -462,3 +467,33 @@ def serve(
     config.ensure_dirs()
     console.print(f"Dashboard: http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port}  (Ctrl+C to stop)")
     uvicorn.run(create_app(), host=host, port=port, log_level="warning")
+
+
+# ---- product photos and videos ------------------------------------------------------------------
+@media_app.command("add")
+def media_add(product: Path, files: list[Path], caption: str = typer.Option("", help="What it shows (agents read this)")) -> None:
+    """Add photos or videos to a product."""
+    from .product_media import add_media
+
+    for f in files:
+        item = add_media(product, f.read_bytes(), f.name, caption)
+        console.print(f"Added {item.kind} {item.file}")
+
+
+@media_app.command("list")
+def media_list(product: Path) -> None:
+    """List a product's photos and videos."""
+    profile = load_profile(product)
+    for m in profile.media:
+        console.print(f"{m.kind:5}  {m.file}  {m.caption}")
+    if not profile.media:
+        console.print("No media yet. Add some: agency media add PRODUCT photo.jpg --caption \"what it shows\"")
+
+
+@media_app.command("remove")
+def media_remove(product: Path, file: str) -> None:
+    """Remove a photo or video from a product."""
+    from .product_media import remove_media
+
+    remove_media(product, file)
+    console.print(f"Removed {file}")

@@ -1,39 +1,42 @@
 {% extends "base.html" %}
+{% block title %}Products · Agent Agency{% endblock %}
+{% block style %}
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+  .item { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
+  .item:hover { border-color: var(--muted); }
+  .cover { aspect-ratio: 16/10; background: var(--pine); display: grid; place-items: center; color: #fff; font: 700 40px var(--display); overflow: hidden; }
+  .cover img, .cover video { width: 100%; height: 100%; object-fit: cover; }
+  .item .meta { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .item h3 { font: 700 18px var(--display); margin: 0; }
+  .item p { margin: 0; color: var(--muted); font-size: 14px; }
+  .add { border: 2px dashed var(--line); background: transparent; justify-content: center; align-items: center; min-height: 220px; color: var(--muted); font-weight: 600; }
+{% endblock %}
 {% block body %}
-<h1>Products</h1>
-{% for path, p in products %}
-<div class="card">
-  <div class="row" style="justify-content:space-between">
-    <div><b>{{ p.name }}</b> <span class="pill">{{ p.type }}</span> {% if p.price %}<span class="pill">{{ p.price }} {{ p.currency }}</span>{% endif %}
-      <div class="muted small">{{ p.description[:180] }}</div>
-      {% if p.missing_fields() %}<div class="small">Missing: {{ p.missing_fields()|join(', ') }} (agents will assume; edit <code>products/{{ path.name }}</code> to add)</div>{% endif %}
+<div class="head"><div><h1>Products</h1><p class="lede">Everything you sell. Open a product to add photos, edit its details, or run the team on it.</p></div></div>
+<div class="shelf">
+  {% for path, p in products %}{% set cover = p.media|selectattr('kind', 'equalto', 'image')|first %}
+  <a class="item" href="/products/{{ p.slug }}">
+    <div class="cover">{% if cover %}<img src="/media/{{ p.slug }}/{{ cover.file }}" alt="">{% else %}{{ p.name[:1] }}{% endif %}</div>
+    <div class="meta"><h3>{{ p.name }}</h3>
+      <p>{{ p.type|capitalize }}{% if p.price %}, {{ '%g'|format(p.price) }} {{ p.currency }}{% endif %}, {% if p.media %}{{ p.media|length }} photo{{ '' if p.media|length == 1 else 's' }} and videos{% else %}no photos yet{% endif %}</p>
+      {% if p.missing_fields() %}<p style="color:#8A6008">Missing: {{ p.missing_fields()|join(', ')|replace('_', ' ') }}</p>{% endif %}
     </div>
-  </div>
-  <div class="row" style="margin-top:10px">
-    {% for action, label in [('launch','Run launch'),('grow','Growth agents'),('review','Review results'),('redteam','Red team chat'),('coach','Coach agents')] %}
-    <form method="post" action="/products/{{ p.slug }}/{{ action }}" class="row">
-      <button class="{{ 'primary' if action == 'launch' }}" name="mock" value="">{{ label }}</button>
-      <button name="mock" value="1" title="Free test with example data">test</button>
-    </form>
-    {% endfor %}
-  </div>
+  </a>
+  {% endfor %}
+  <a class="item add" href="#new">+ Add a product</a>
 </div>
-{% else %}<p class="muted">No products yet.</p>{% endfor %}
 
-<h2>Add a product</h2>
-<form class="card" method="post" action="/products">
-  <label>Name</label><input type="text" name="name" required>
-  <label>Description: what it is, what's inside, how it's delivered</label><textarea name="description" required></textarea>
-  <div class="grid">
-    <div><label>Type</label><select name="type"><option>digital</option><option>physical</option><option>service</option><option>client</option></select></div>
-    <div><label>Price</label><input type="number" step="0.01" name="price"></div>
-    <div><label>Sales page URL</label><input type="url" name="sales_page"></div>
+<h2 id="new">Add a product</h2>
+<form class="panel" method="post" action="/products" style="max-width:760px">
+  <label for="n">Name</label><input id="n" type="text" name="name" required>
+  <label for="d">Description <span class="hint">what it is, what's inside, how people get it</span></label><textarea id="d" name="description" required></textarea>
+  <div class="fields">
+    <div><label for="t">Type</label><select id="t" name="type"><option value="digital">Digital</option><option value="physical">Physical</option><option value="service">Service</option><option value="client">Client's product</option></select></div>
+    <div><label for="pr">Price</label><input id="pr" type="number" step="0.01" name="price"></div>
   </div>
-  <label>Who it's for</label><input type="text" name="audience">
-  <label>Main promise (the result buyers get)</label><input type="text" name="promise">
-  <label>Brand voice</label><input type="text" name="brand_voice" placeholder="warm, direct, no hype">
-  <label>Channels (comma separated)</label><input type="text" name="channels" placeholder="website, instagram, tiktok, email">
-  <label>Real proof: results or testimonials you can show (one per line; never invented)</label><textarea name="proof"></textarea>
-  <p><button class="primary">Save product</button></p>
+  <label for="a">Who it's for</label><input id="a" type="text" name="audience">
+  <label for="pm">Main promise <span class="hint">the result buyers get</span></label><input id="pm" type="text" name="promise">
+  <p class="small muted">You can add photos and the rest of the details on the next page.</p>
+  <button class="btn go">Save and add photos</button>
 </form>
 {% endblock %}

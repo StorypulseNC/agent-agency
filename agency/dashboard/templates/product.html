@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · Agent Agency{% endblock %}
+{% block style %}
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .run-box { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .run-box .panel { margin: 0; }
+  .run-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .run-row:last-child { border: 0; }
+  .run-row b { display: block; font-size: 14px; } .run-row span { font-size: 13px; color: var(--muted); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .tile { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .tile .pic { aspect-ratio: 1; background: var(--canvas); }
+  .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile form { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .tile textarea { min-height: 52px; font-size: 13px; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; background: var(--paper); }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .run-box { position: static; } }
+{% endblock %}
+{% block body %}
+<p class="small"><a href="/products">Products</a></p>
+<div class="head"><div><h1>{{ p.name }}</h1><p class="lede">{{ p.description[:220] }}</p></div></div>
+{% if error %}<div class="notice">{{ error }}</div>{% endif %}
+
+<div class="layout">
+  <div>
+    <h2 id="media">Photos and videos</h2>
+    <p class="muted" style="margin-top:-4px">Your agents use these in ads, video scenes and the landing page. A caption tells them what each one shows.</p>
+    <form class="drop" method="post" action="/products/{{ p.slug }}/media" enctype="multipart/form-data">
+      <label for="files" style="margin-top:0">Add photos or videos <span class="hint">jpg, png, webp, mp4, mov; select several at once</span></label>
+      <input id="files" type="file" name="files" multiple accept="image/*,video/*" required>
+      <label for="cap">Caption <span class="hint">optional, applies to everything you add now</span></label>
+      <input id="cap" type="text" name="caption" placeholder="e.g. the workbook open on a desk">
+      <p style="margin-bottom:0"><button class="btn go">Upload</button></p>
+    </form>
+    {% if p.media %}
+    <div class="gallery" style="margin-top:16px">
+      {% for m in p.media %}
+      <div class="tile">
+        <div class="pic">{% if m.kind == 'video' %}<video src="/media/{{ p.slug }}/{{ m.file }}" controls preload="metadata"></video>{% else %}<img src="/media/{{ p.slug }}/{{ m.file }}" alt="{{ m.caption }}">{% endif %}</div>
+        <form method="post" action="/products/{{ p.slug }}/media/{{ m.file }}/caption">
+          <textarea name="caption" placeholder="What does it show?" aria-label="Caption for {{ m.file }}">{{ m.caption }}</textarea>
+          <div class="actions"><button class="btn small">Save caption</button>
+          <button class="btn small quiet reject" formaction="/products/{{ p.slug }}/media/{{ m.file }}/delete">Remove</button></div>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <h2>Details</h2>
+    <form class="panel" method="post" action="/products/{{ p.slug }}/edit">
+      <label for="n">Name</label><input id="n" type="text" name="name" value="{{ p.name }}" required>
+      <label for="d">Description</label><textarea id="d" name="description" rows="4" required>{{ p.description }}</textarea>
+      <div class="fields">
+        <div><label for="t">Type</label><select id="t" name="type">{% for v, l in [('digital','Digital'),('physical','Physical'),('service','Service'),('client',"Client's product")] %}<option value="{{ v }}" {{ 'selected' if p.type == v }}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label for="pr">Price</label><input id="pr" type="number" step="0.01" name="price" value="{{ '%g'|format(p.price) if p.price is not none }}"></div>
+        <div><label for="cu">Currency</label><input id="cu" type="text" name="currency" value="{{ p.currency }}"></div>
+      </div>
+      <label for="a">Who it's for</label><input id="a" type="text" name="audience" value="{{ p.audience }}">
+      <label for="pm">Main promise</label><input id="pm" type="text" name="promise" value="{{ p.promise }}">
+      <label for="v">Brand voice</label><input id="v" type="text" name="brand_voice" value="{{ p.brand_voice }}" placeholder="warm, direct, no hype">
+      <label for="s">Sales page link</label><input id="s" type="url" name="sales_page" value="{{ p.sales_page }}">
+      <label for="c">Where you sell <span class="hint">comma separated</span></label><input id="c" type="text" name="channels" value="{{ p.channels|join(', ') }}" placeholder="website, instagram, tiktok, email">
+      <label for="co">Competitors you know <span class="hint">names or links, comma separated</span></label><input id="co" type="text" name="competitors" value="{{ p.competitors|join(', ') }}">
+      <label for="pf">Proof <span class="hint">real results or testimonials only, one per line</span></label><textarea id="pf" name="proof">{{ p.proof|join('\n') }}</textarea>
+      <label for="no">Anything else the agents should know</label><textarea id="no" name="notes">{{ p.notes }}</textarea>
+      <p style="margin-bottom:0"><button class="btn go">Save details</button></p>
+    </form>
+  </div>
+
+  <aside class="run-box">
+    <div class="panel">
+      <h3>Run the team</h3>
+      <p class="small muted" style="margin-top:0">"Test" uses example content and costs nothing.</p>
+      {% for action, label, about in [('launch','Launch','Research, strategy, ads, videos, page, emails'),('grow','Growth','Offers, SEO, onboarding, affiliates'),('review','Review results','Scale, fix or stop each ad'),('redteam','Test the sales chat','Tries to trick it, reports problems')] %}
+      <form class="run-row" method="post" action="/products/{{ p.slug }}/run/{{ action }}">
+        <div><b>{{ label }}</b><span>{{ about }}</span></div>
+        <div class="actions" style="flex-wrap:nowrap"><button class="btn small {{ 'go' if action == 'launch' }}" name="mock" value="">Run</button><button class="btn small quiet" name="mock" value="1">Test</button></div>
+      </form>
+      {% endfor %}
+    </div>
+    {% if runs %}<div class="panel"><h3>Launch kits</h3>{% for r in runs[:6] %}<div class="run-row"><div><a href="/runs/{{ r.id }}"><b>{{ r.when }}</b></a><span>{{ 'Test run' if r.mock else 'Real run' }}</span></div>{% if r.has_landing %}<a class="small" href="/lp/{{ r.id }}" target="_blank">Page</a>{% endif %}</div>{% endfor %}</div>{% endif %}
+  </aside>
+</div>
+{% endblock %}

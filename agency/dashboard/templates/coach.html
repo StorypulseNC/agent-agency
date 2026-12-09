@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% block title %}Coach · Agent Agency{% endblock %}
 {% block body %}
-<h1>Performance Coach</h1>
-<p class="muted">The coach reads your approvals, rejection notes and campaign verdicts, rewrites an agent's skill, tests it against the old one on past real tasks, and sends only winners to Approvals. Safety rules can never be removed.</p>
-{% if products %}<form method="post" action="/products/{{ products[0][1].slug }}/coach" class="row"><button class="primary" name="mock" value="">Run coach now</button><button name="mock" value="1">test</button></form>{% endif %}
-<h2>Feedback so far</h2>
-<table><tr><th>Agent</th><th>Decisions</th><th>Approval rate</th><th>Rejection notes</th></tr>
-{% for name, s in signals.items() %}<tr><td>{{ name }}</td><td>{{ s.decisions }}</td><td>{{ '%d%%'|format(s.approval_rate * 100) if s.approval_rate is not none else '-' }}</td><td class="small">{{ s.rejection_notes[-3:]|join(' · ') }}</td></tr>{% endfor %}
-</table>
-<h2>Skills</h2>
-<table><tr><th>Skill</th><th>What it does</th><th>Saved versions</th><th></th></tr>
-{% for s, n in skills %}<tr><td><b>{{ s.name }}</b></td><td class="small">{{ s.description }}</td><td>{{ n }}</td>
-<td>{% if n %}<form method="post" action="/skills/{{ s.name }}/undo"><button class="bad">Undo last change</button></form>{% endif %}</td></tr>{% endfor %}
-</table>
+<div class="head"><div><h1>Coach</h1>
+<p class="lede">The coach learns from your approvals, your rejection notes and your results. It rewrites an agent's instructions, tests the new version against the old one on past work, and sends you only the winners. It can never remove a safety rule, and every change can be undone.</p></div>
+{% if products %}<form method="post" action="/products/{{ products[0][1].slug }}/run/coach" class="actions"><button class="btn go" name="mock" value="">Look for improvements</button><button class="btn quiet" name="mock" value="1">Test</button></form>{% endif %}</div>
+<h2>What the agents have learned from you</h2>
+<div class="panel flat" style="padding:4px 8px"><table><tr><th>Agent</th><th>Your decisions</th><th>Approved</th><th>Your latest notes</th></tr>
+{% for name, s in signals.items() %}<tr><td>{{ name }}</td><td>{{ s.decisions }}</td><td>{{ '%d%%'|format(s.approval_rate * 100) if s.approval_rate is not none else '' }}</td><td class="small">{{ s.rejection_notes[-3:]|join('; ') }}</td></tr>{% endfor %}
+</table></div>
+<h2>Agent instructions</h2>
+<div class="panel flat" style="padding:4px 8px"><table><tr><th>Skill</th><th>What it covers</th><th>Earlier versions</th><th></th></tr>
+{% for s, n in skills %}<tr><td><b>{{ s.name|replace('-', ' ')|capitalize }}</b></td><td class="small">{{ s.description }}</td><td>{{ n or '' }}</td>
+<td>{% if n %}<form method="post" action="/skills/{{ s.name }}/undo"><button class="btn small reject">Undo last change</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>
 {% endblock %}

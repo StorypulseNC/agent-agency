@@ -234,14 +234,14 @@ def test_dashboard_full_flow(client, root):
     r = client.post("/products", data={"name": "Book Coach", "description": "Helps writers finish books", "price": "47"})
     assert r.status_code == 200 and "Book Coach" in r.text
 
-    r = client.post("/products/book-coach/launch", data={"mock": "1"}, follow_redirects=False)
+    r = client.post("/products/book-coach/run/launch", data={"mock": "1"}, follow_redirects=False)
     job_url = r.headers["location"]
     for _ in range(100):
-        if "pill done" in client.get(job_url).text:
+        if "Finished." in client.get(job_url).text:
             break
         time.sleep(0.1)
     page = client.get(job_url).text
-    assert "pill done" in page, page
+    assert "Finished." in page, page
 
     run_id = next(p.name for p in (root / "runs").iterdir())
     assert "Launch kit" in client.get(f"/runs/{run_id}").text
@@ -252,8 +252,11 @@ def test_dashboard_full_flow(client, root):
     from agency.store import Store
     store = Store(root / "data" / "agency.db")
     first = store.list_approvals("pending")[0]
-    client.post(f"/queue/{first['id']}/approve", data={"content": '{"edited": true}', "note": "good"})
-    assert store.get_approval(first["id"])["content"] == {"edited": True}
+    ad = next(i for i in store.list_approvals("pending") if i["kind"] == "ad")
+    client.post(f"/queue/{ad['id']}/approve", data={"f__headline": "New headline", "note": "good"})
+    edited = store.get_approval(ad["id"])["content"]
+    assert edited["headline"] == "New headline" and edited["tracking_id"] == ad["content"]["tracking_id"]
+    assert "Sponsored" in client.get("/queue?status=approved&kind=ad").text
     client.post(f"/queue/run/{run_id}/approve-all")
     assert not store.list_approvals("pending")
 
@@ -284,3 +287,41 @@ def test_chat_rate_limit():
 
     limiter = RateLimiter(2)
     assert limiter.allow("ip") and limiter.allow("ip") and not limiter.allow("ip") and limiter.allow("other")
+
+
+
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
+)
+
+
+def test_product_media_flow(client, root):
+    client.post("/products", data={"name": "Book Coach", "description": "Helps writers", "price": "47"})
+    files = [("files", ("Cover Shot.PNG", io.BytesIO(PNG), "image/png")), ("files", ("notes.txt", io.BytesIO(b"x"), "text/plain"))]
+    r = client.post("/products/book-coach/media", data={"caption": "the workbook"}, files=files)
+    assert "notes.txt" in r.text  # the unsupported file is reported, the photo is kept
+    profile = load_profile(root / "products" / "book-coach.yaml")
+    (m,) = profile.media
+    assert m.file == "cover-shot.png" and m.kind == "image" and m.caption == "the workbook"
+    assert client.get("/media/book-coach/cover-shot.png").content == PNG
+    assert client.get("/media/book-coach/../products/book-coach.yaml").status_code == 404
+
+    # renaming keeps the same ID, so photos stay attached
+    client.post("/products/book-coach/edit", data={"name": "Novel Finisher", "description": "Helps writers", "price": "57"})
+    renamed = load_profile(root / "products" / "book-coach.yaml")
+    assert renamed.name == "Novel Finisher" and renamed.slug == "book-coach" and renamed.price == 57 and renamed.media
+
+    # agents get the photo: landing page shows it, image concepts can use it
+    from agency.landing import render_landing
+    from agency.media import generate_images
+    from agency.schemas import ImageConcept
+
+    html = render_landing(renamed, LandingPage(headline="Finish your novel"), media_base="/media/book-coach/")
+    assert "/media/book-coach/cover-shot.png" in html
+    (svg,) = asyncio.run(generate_images([ImageConcept(angle="a", prompt="p", overlay_text="Finish it", product_media="cover-shot.png")],
+                                         root / "out", {}, {}, mock=True, profile=renamed))
+    assert "data:image/png;base64" in svg.read_text(encoding="utf-8")
+
+    client.post("/products/book-coach/media/cover-shot.png/delete")
+    assert not load_profile(root / "products" / "book-coach.yaml").media

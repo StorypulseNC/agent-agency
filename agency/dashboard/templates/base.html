@@ -4,54 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Agent Agency{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#16181d; --muted:#5b6170; --line:#e4e7ee; --bg:#f6f7fb; --card:#fff; --primary:#1f4fd8;
-          --good:#137333; --warn:#b06000; --bad:#c5221f; --radius:10px; }
+  :root {
+    --pine: #123B36; --pine-2: #1B4D46; --pine-text: #CFE3DD;
+    --canvas: #EEF1EC; --paper: #FFFFFF; --ink: #1A2421; --muted: #5E6B66; --line: #D9DFD9;
+    --amber: #E0A526; --amber-soft: #FBF1D9; --approve: #1F7A50; --approve-soft: #E3F2E9;
+    --reject: #B23A30; --reject-soft: #F8E4E1; --link: #1D5C8F;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  nav { display:flex; gap:4px; align-items:center; padding:10px 24px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
-  nav .brand { font-weight:700; margin-right:16px; }
-  nav a { color:var(--muted); text-decoration:none; padding:6px 10px; border-radius:8px; }
-  nav a:hover, nav a.on { background:var(--bg); color:var(--ink); }
-  .badge { display:inline-block; min-width:20px; padding:0 6px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; text-align:center; }
-  main { max-width:1100px; margin:0 auto; padding:24px; }
-  h1 { font-size:24px; margin:4px 0 16px; } h2 { font-size:18px; margin:24px 0 10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; }
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
-  .stat b { display:block; font-size:26px; } .stat span { color:var(--muted); }
-  .muted { color:var(--muted); } .small { font-size:13px; }
-  table { width:100%; border-collapse:collapse; background:var(--card); }
-  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { font-size:13px; color:var(--muted); font-weight:600; }
-  button, .btn { font:inherit; border:1px solid var(--line); background:var(--card); padding:7px 12px; border-radius:8px; cursor:pointer; text-decoration:none; color:var(--ink); display:inline-block; }
-  button.primary, .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; }
-  button.good { background:var(--good); border-color:var(--good); color:#fff; }
-  button.bad { color:var(--bad); }
-  input[type=text], input[type=number], input[type=url], textarea, select { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  textarea { min-height:80px; } label { display:block; font-weight:600; font-size:13px; margin:10px 0 4px; }
-  pre { background:var(--bg); padding:10px; border-radius:8px; overflow:auto; max-height:320px; font-size:13px; white-space:pre-wrap; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .pill { font-size:12px; padding:2px 8px; border-radius:999px; background:var(--bg); color:var(--muted); }
-  .pill.block, .pill.terminate, .pill.flop, .pill.failed { background:#fce8e6; color:var(--bad); }
-  .pill.warn, .pill.improve, .pill.wait, .pill.running { background:#fef7e0; color:var(--warn); }
-  .pill.scale, .pill.winner, .pill.done, .pill.approved { background:#e6f4ea; color:var(--good); }
-  details > summary { cursor:pointer; }
-  .doc { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:8px 24px 24px; }
-  .doc table { margin:8px 0; } .doc h1 { margin-top:16px; }
+  html, body { margin: 0; }
+  body { font: 15px/1.55 var(--body); color: var(--ink); background: var(--canvas); display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  a { color: var(--link); }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+  /* sidebar */
+  .side { background: var(--pine); color: var(--pine-text); padding: 22px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; }
+  .side .mark { font: 700 21px/1.1 var(--display); color: #fff; padding: 0 10px 22px; letter-spacing: -0.01em; }
+  .side .mark small { display: block; font: 400 13px var(--body); color: var(--pine-text); opacity: .8; margin-top: 4px; letter-spacing: 0; }
+  .side a { color: var(--pine-text); text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .side a:hover { background: var(--pine-2); color: #fff; }
+  .side a.on { background: var(--pine-2); color: #fff; box-shadow: inset 3px 0 0 var(--amber); }
+  .side svg { width: 18px; height: 18px; flex: none; opacity: .9; }
+  .side .count { margin-left: auto; background: var(--amber); color: var(--ink); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+  .side .foot { margin-top: auto; font-size: 13px; padding: 10px; opacity: .75; }
+
+  main { padding: 34px 40px 80px; max-width: 1180px; width: 100%; }
+  h1 { font: 700 34px/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 6px; }
+  h2 { font: 700 21px/1.2 var(--display); letter-spacing: -0.01em; margin: 32px 0 12px; }
+  h3 { font: 600 16px/1.3 var(--body); margin: 0 0 6px; }
+  .lede { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 70ch; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+
+  /* surfaces */
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+  .panel.flat { box-shadow: none; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  tr:last-child td { border-bottom: 0; }
+
+  /* controls */
+  .btn { font: 600 14px var(--body); border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 9px 14px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.go { background: var(--pine); border-color: var(--pine); color: #fff; }
+  .btn.go:hover { background: var(--pine-2); }
+  .btn.approve { background: var(--approve); border-color: var(--approve); color: #fff; }
+  .btn.reject { color: var(--reject); }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=text], input[type=number], input[type=url], input[type=file], textarea, select {
+    font: 15px var(--body); width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+  textarea { min-height: 76px; resize: vertical; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+
+  /* status */
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--canvas); color: var(--muted); white-space: nowrap; }
+  .tag.pending, .tag.running, .tag.wait, .tag.improve, .tag.warn { background: var(--amber-soft); color: #8A6008; }
+  .tag.approved, .tag.done, .tag.scale, .tag.winner { background: var(--approve-soft); color: var(--approve); }
+  .tag.rejected, .tag.failed, .tag.terminate, .tag.flop, .tag.block { background: var(--reject-soft); color: var(--reject); }
+  .notice { border-left: 4px solid var(--amber); background: var(--amber-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin-bottom: 16px; }
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty h3 { color: var(--ink); font: 700 20px var(--display); }
+  pre { background: var(--canvas); padding: 12px; border-radius: 9px; overflow: auto; font-size: 13px; white-space: pre-wrap; max-height: 360px; }
+  code { font-size: 13px; background: var(--canvas); padding: 1px 5px; border-radius: 5px; }
+
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
+    .side .mark, .side .foot { display: none; }
+    main { padding: 22px 16px 60px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  {% block style %}{% endblock %}
 </style>
 </head>
 <body>
-<nav>
-  <span class="brand">Agent Agency</span>
-  {% set p = request.url.path %}
-  <a href="/" class="{{ 'on' if p == '/' }}">Overview</a>
-  <a href="/products" class="{{ 'on' if p.startswith('/products') }}">Products</a>
-  <a href="/queue" class="{{ 'on' if p.startswith('/queue') }}">Approvals {% if pending_count %}<span class="badge">{{ pending_count }}</span>{% endif %}</a>
-  <a href="/runs" class="{{ 'on' if p.startswith('/runs') }}">Runs</a>
-  <a href="/results" class="{{ 'on' if p.startswith('/results') }}">Results</a>
-  <a href="/coach" class="{{ 'on' if p.startswith('/coach') }}">Coach</a>
-  <a href="/settings" class="{{ 'on' if p.startswith('/settings') }}">Settings</a>
+{% set here = request.url.path %}
+<nav class="side" aria-label="Main">
+  <div class="mark">Agent Agency<small>Your marketing team</small></div>
+  <a href="/" class="{{ 'on' if here == '/' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="/queue" class="{{ 'on' if here.startswith('/queue') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Approvals{% if pending_count %}<span class="count">{{ pending_count }}</span>{% endif %}</a>
+  <a href="/products" class="{{ 'on' if here.startswith('/products') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Products</a>
+  <a href="/runs" class="{{ 'on' if here.startswith('/runs') or here.startswith('/jobs') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Launch kits</a>
+  <a href="/results" class="{{ 'on' if here.startswith('/results') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</a>
+  <a href="/coach" class="{{ 'on' if here.startswith('/coach') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Coach</a>
+  <a href="/settings" class="{{ 'on' if here.startswith('/settings') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+  <div class="foot">Nothing goes out without your approval.</div>
 </nav>
-<main>{% block body %}{% endblock %}</main>
+<main id="main">{% block body %}{% endblock %}</main>
 </body>
 </html>

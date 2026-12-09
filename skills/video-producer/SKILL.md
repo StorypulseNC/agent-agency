@@ -19,3 +19,9 @@ description: "Write short-form video ad scripts scene by scene, hook first."
 
 ## Rules
 - No invented results, testimonials or urgency. No income or health promises.
+
+## Owner's product photos and videos
+- The profile's `media` list holds the owner's real photos and videos, with captions.
+- Show the real product: set a scene's `media` to a file name when it fits that
+  scene (the on-screen text is placed over it). Use at least one when any exist.
+- Only use file names from the list; never invent one.

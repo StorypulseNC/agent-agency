@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% block title %}Launch kits · Agent Agency{% endblock %}
 {% block body %}
-<h1>Runs</h1>
-<table><tr><th>Run</th><th>When</th><th></th></tr>
-{% for r in runs %}<tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a> {% if r.mock %}<span class="pill">test</span>{% endif %}</td><td>{{ r.when }}</td>
-<td>{% if r.has_landing %}<a href="/lp/{{ r.id }}" target="_blank">landing page</a>{% endif %}</td></tr>
-{% else %}<tr><td colspan="3" class="muted">No runs yet.</td></tr>{% endfor %}
-</table>
+<h1>Launch kits</h1>
+<p class="lede">Each run of the team produces a launch kit: research, strategy, drafts, and a landing page you can open.</p>
+{% if runs %}
+<div class="panel flat" style="padding:4px 8px"><table>
+<tr><th>Run</th><th>When</th><th></th></tr>
+{% for r in runs %}<tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a>{% if r.mock %} <span class="tag">test</span>{% endif %}</td><td class="muted">{{ r.when }}</td>
+<td>{% if r.has_landing %}<a href="/lp/{{ r.id }}" target="_blank">Landing page</a>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% else %}<div class="panel empty"><h3>No launch kits yet</h3><p>Open a <a href="/products">product</a> and press Launch (or Test for a free run).</p></div>{% endif %}
 {% endblock %}

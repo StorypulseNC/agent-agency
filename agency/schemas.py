@@ -166,6 +166,7 @@ class ImageConcept(BaseModel):
     aspect: str = Field("1:1", description="1:1 | 4:5 | 9:16 | 16:9")
     overlay_text: str = ""
     alt_text: str = ""
+    product_media: str = Field("", description="File name of an owner photo to use instead of generating an image. Empty = generate.")
 
 
 class CreativeBrief(BaseModel):
@@ -178,6 +179,7 @@ class Scene(BaseModel):
     on_screen_text: str
     voiceover: str = ""
     visual: str = Field("", description="What is shown; footage prompt if AI footage is used.")
+    media: str = Field("", description="File name of an owner photo or video to show in this scene, if one fits.")
 
 
 class VideoScript(BaseModel):
@@ -210,6 +212,8 @@ class LandingPage(BaseModel):
     guarantee: str = ""
     faq: list[FAQ] = Field(default_factory=list)
     cta_text: str = "Get started"
+    hero_media: str = Field("", description="File name of the owner photo/video for the top of the page.")
+    gallery: list[str] = Field(default_factory=list, description="File names of owner photos/videos to show.")
 
 
 class SequenceEmail(BaseModel):

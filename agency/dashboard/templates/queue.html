@@ -1,34 +1,114 @@
 {% extends "base.html" %}
+{% import "_previews.html" as pv %}
+{% block title %}Approvals{% endblock %}
+{% block style %}
+  .tabs { display: flex; gap: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  .tabs a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 7px; font-weight: 500; font-size: 14px; }
+  .tabs a.on { background: var(--pine); color: #fff; }
+  .desk { display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: start; margin-top: 20px; }
+  .kinds { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 2px; }
+  .kinds a { display: flex; gap: 8px; justify-content: space-between; text-decoration: none; color: var(--ink); padding: 7px 10px; border-radius: 8px; font-size: 14px; }
+  .kinds a:hover { background: var(--paper); } .kinds a.on { background: var(--paper); font-weight: 600; box-shadow: inset 3px 0 0 var(--amber); }
+  .kinds .n { color: var(--muted); }
+  .batch { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0 10px; border-bottom: 2px solid var(--ink); margin: 8px 0 16px; flex-wrap: wrap; }
+  .batch h2 { margin: 0; font-size: 19px; }
+  .proof { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--amber); border-radius: 12px; margin-bottom: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+  .proof.approved { border-left-color: var(--approve); } .proof.rejected { border-left-color: var(--reject); opacity: .85; }
+  .proof .body { padding: 18px 20px; min-width: 0; }
+  .proof .side-panel { border-left: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #FAFBF9; border-radius: 0 12px 12px 0; }
+  .proof .title { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 12px; }
+  .proof .title h3 { margin: 0; font-size: 16px; }
+  .flags { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .flags li { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); }
+  .flags li.block { background: var(--reject-soft); }
+  .side-panel textarea { min-height: 60px; font-size: 14px; }
+  .editor { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 4px 20px 18px; }
+  .editor summary { padding: 12px 0 4px; font-weight: 600; cursor: pointer; }
+  /* previews */
+  .feed { max-width: 420px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .feed-top { display: flex; gap: 10px; align-items: center; padding: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--pine); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .feed-text { padding: 0 12px; margin: 0 0 10px; white-space: pre-line; }
+  .feed-media { aspect-ratio: 1; background: var(--canvas); display: grid; place-items: center; color: var(--muted); font: 700 20px var(--display); text-align: center; padding: 20px; }
+  .feed-media img { width: 100%; height: 100%; object-fit: cover; }
+  .feed-cta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--canvas); }
+  .imgcard { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+  .imgframe { position: relative; background: var(--canvas); border-radius: 10px; overflow: hidden; aspect-ratio: 1; }
+  .imgframe.ratio-4x5 { aspect-ratio: 4/5; } .imgframe.ratio-9x16 { aspect-ratio: 9/16; } .imgframe.ratio-16x9 { aspect-ratio: 16/9; }
+  .imgframe img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .imgframe .overlay { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pine); color: #fff; padding: 10px; font-weight: 700; text-align: center; }
+  .imgprompt { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 16px; gap: 6px; }
+  .imgprompt b { font: 700 18px var(--display); } .imgprompt span { font-size: 12px; color: var(--muted); }
+  .story { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .frame { flex: none; width: 108px; aspect-ratio: 9/16; background: var(--canvas); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; font: 600 13px/1.25 var(--display); }
+  .frame.hook { background: var(--ink); color: #fff; } .frame.cta { background: var(--pine); color: #fff; }
+  .frame em { font: 400 11px var(--body); opacity: .75; font-style: normal; }
+  .vid { width: 220px; border-radius: 10px; margin-bottom: 10px; display: block; }
+  .mail { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: 620px; background: #fff; }
+  .mail-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .mail-body { padding: 4px 16px; } .mail-body p { margin: 10px 0; }
+  .brief .big, p.big { font: 600 19px/1.35 var(--display); margin: 0 0 10px; }
+  .angles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+  .angles div { background: var(--canvas); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .hooks li { margin: 6px 0; font: 600 16px var(--display); }
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 6px 14px; margin: 0; } .kv dt { color: var(--muted); font-size: 14px; } .kv dd { margin: 0; }
+  @media (max-width: 960px) { .desk { grid-template-columns: 1fr; } .kinds { position: static; flex-direction: row; flex-wrap: wrap; } .proof { grid-template-columns: 1fr; } .proof .side-panel { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; } .imgcard { grid-template-columns: 1fr; } }
+{% endblock %}
 {% block body %}
-<div class="row" style="justify-content:space-between"><h1>Approvals</h1>
-<div class="row">{% for s in ['pending','approved','rejected','all'] %}<a class="btn {{ 'primary' if s == status }}" href="/queue?status={{ s }}">{{ s }}</a>{% endfor %}</div></div>
-<p class="muted small">Nothing goes out until you approve it. Rejection notes teach the agents (the Performance Coach reads them).</p>
-{% for run_id, items in groups.items() %}
-<div class="card">
-  <div class="row" style="justify-content:space-between">
-    <h2 style="margin:0">{{ run_id }}</h2>
-    {% if status == 'pending' %}<form method="post" action="/queue/run/{{ run_id }}/approve-all"><button class="good">Approve launch kit ({{ items|length }})</button></form>{% endif %}
-  </div>
-  {% for i in items %}
-  {% set c = i.content %}
-  <details style="border-top:1px solid var(--line);padding:10px 0">
-    <summary><b>#{{ i.id }}</b> {{ i.title }} <span class="pill">{{ i.kind }}</span> <span class="pill {{ i.status }}">{{ i.status }}</span>
-      {% if c is mapping and c.compliance %}{% for x in c.compliance %}<span class="pill {{ x.severity }}">{{ 'must fix' if x.severity == 'block' else 'check' }}: {{ x.issue[:50] }}</span>{% endfor %}{% endif %}
-      <span class="muted small">· {{ i.agent }}</span></summary>
-    {% if c is mapping and c.compliance %}<ul class="small">{% for x in c.compliance %}<li><b>{{ x.severity }}</b>: {{ x.issue }}. Fix: {{ x.fix }}</li>{% endfor %}</ul>{% endif %}
-    {% if c is mapping and c.tracking_link %}<p class="small">Tracking link: <code>{{ c.tracking_link }}</code></p>{% endif %}
-    {% if i.kind == 'skill-update' %}<p class="small">Approving this rewrites the <b>{{ c.skill }}</b> skill. The current version is saved and can be undone on the Coach page.</p>
-      <pre>{{ c.new_instructions }}</pre>{% endif %}
-    {% if i.status == 'pending' %}
-    <form method="post" action="/queue/{{ i.id }}/approve">
-      <label>Edit before approving (optional)</label><textarea name="content" style="font-family:monospace;min-height:160px">{{ pretty(c) }}</textarea>
-      <label>Note (optional)</label><input type="text" name="note">
-      <div class="row" style="margin-top:8px"><button class="good">Approve</button>
-        <button class="bad" formaction="/queue/{{ i.id }}/reject">Reject</button></div>
-    </form>
-    {% else %}<pre>{{ pretty(c) }}</pre>{% if i.note %}<p class="small">Note: {{ i.note }}</p>{% endif %}{% endif %}
-  </details>
-  {% endfor %}
+<div class="head">
+  <div><h1>Approvals</h1><p class="lede">Every draft your agents made, shown the way people will see it. Nothing is published or sent until you approve it. A short note when you reject helps the agents improve.</p></div>
+  <nav class="tabs" aria-label="Status">{% for s, label in [('pending','Waiting'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}<a class="{{ 'on' if s == status }}" href="/queue?status={{ s }}{% if kind %}&kind={{ kind }}{% endif %}">{{ label }}</a>{% endfor %}</nav>
 </div>
-{% else %}<p class="muted">Nothing here.</p>{% endfor %}
+
+{% if not total %}
+<div class="panel empty"><h3>{{ 'All caught up' if status == 'pending' else 'Nothing here yet' }}</h3>
+<p>{% if status == 'pending' %}New drafts appear here after a launch run. Start one from <a href="/products">Products</a>.{% else %}Decided drafts show up here.{% endif %}</p></div>
+{% else %}
+<div class="desk">
+  <nav class="kinds" aria-label="Type of draft">
+    <a href="/queue?status={{ status }}" class="{{ 'on' if not kind }}"><span>Everything</span><span class="n">{{ total }}</span></a>
+    {% for k, n in kind_counts %}<a href="/queue?status={{ status }}&kind={{ k }}" class="{{ 'on' if k == kind }}"><span>{{ kind_labels.get(k, k) }}</span><span class="n">{{ n }}</span></a>{% endfor %}
+  </nav>
+  <div>
+  {% for run_id, items in groups.items() %}
+    <div class="batch">
+      <div><h2>{{ products_by_slug.get(items[0].product, items[0].product) }}</h2><span class="small muted">From <a href="/runs/{{ run_id }}">{{ run_id }}</a>, {{ items|length }} shown</span></div>
+      {% if status == 'pending' %}<form method="post" action="/queue/run/{{ run_id }}/approve-all"><button class="btn approve">Approve all {{ run_pending[run_id] }} from this launch</button></form>{% endif %}
+    </div>
+    {% for i in items %}
+    {% set c = i.content %}
+    <article class="proof {{ i.status }}" id="item-{{ i.id }}">
+      <div class="body">
+        <div class="title"><h3>{{ i.title }}</h3><span class="tag">{{ kind_labels.get(i.kind, i.kind) }}</span><span class="small muted">by {{ i.agent }}</span></div>
+        {{ pv.preview(i, assets.get(i.id, {}), products_by_slug.get(i.product, i.product)) }}
+      </div>
+      <aside class="side-panel">
+        <span class="tag {{ i.status }}" style="align-self:flex-start">{{ {'pending': 'Waiting for you', 'approved': 'Approved', 'rejected': 'Rejected'}[i.status] }}</span>
+        {% if c is mapping and c.compliance %}
+        <ul class="flags">{% for x in c.compliance %}<li class="{{ x.severity }}"><b>{{ 'Must fix' if x.severity == 'block' else 'Check' }}:</b> {{ x.issue }}{% if x.fix %}<br><span class="muted">{{ x.fix }}</span>{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if i.status == 'pending' %}
+        <form method="post" action="/queue/{{ i.id }}/approve" class="actions"><button class="btn approve">Approve</button></form>
+        <form method="post" action="/queue/{{ i.id }}/reject">
+          <textarea name="note" placeholder="Why not? (optional, teaches the agents)" aria-label="Reason for rejecting"></textarea>
+          <button class="btn reject" style="margin-top:6px">Reject</button>
+        </form>
+        {% elif i.note %}<p class="small"><b>Your note</b><br>{{ i.note }}</p>{% endif %}
+        {% if c is mapping and c.tracking_link %}<p class="small muted" style="word-break:break-all">Tracking link<br>{{ c.tracking_link }}</p>{% endif %}
+      </aside>
+      {% if i.status == 'pending' and i.kind != 'skill-update' %}
+      <details class="editor"><summary>Edit before approving</summary>
+        <form method="post" action="/queue/{{ i.id }}/approve">
+          {{ pv.edit_fields(c) }}
+          <label>Note <span class="hint">(optional)</span></label><input type="text" name="note">
+          <div class="actions" style="margin-top:12px"><button class="btn approve">Save changes and approve</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </article>
+    {% endfor %}
+  {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

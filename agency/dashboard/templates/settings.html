@@ -1,11 +1,14 @@
 {% extends "base.html" %}
+{% block title %}Settings · Agent Agency{% endblock %}
 {% block body %}
 <h1>Settings</h1>
-<div class="card"><b>Model routing</b>
-<table>{% for tier, chain in chains.items() %}<tr><td>{{ tier }}</td><td>{{ chain[0] if chain else 'none (test mode)' }}</td><td class="small muted">backups: {{ chain[1:]|join(', ') or '-' }}</td></tr>{% endfor %}</table>
-<p class="small muted">Add keys with <code>agency setup</code>. Change which models each tier uses in <code>config/models.yaml</code>.</p></div>
-<div class="card"><b>Web search:</b> {{ search or 'off (research uses model knowledge only)' }}<br>
-<b>AI spend this month:</b> ${{ '%.2f'|format(spend) }}<br>
-<b>Dashboard password:</b> {{ 'set' if password_set else 'not set (fine on your own PC; set DASHBOARD_PASSWORD in .env before using a server)' }}</div>
-<div class="card"><b>config/settings.yaml</b><pre style="max-height:none">{{ settings_yaml }}</pre><p class="small muted">Edit the file to change budgets, review rules and schedules, then restart <code>agency serve</code>.</p></div>
+<p class="lede">How the team is set up. To change something, edit the file named next to it and restart <code>agency serve</code>.</p>
+<div class="panel"><h3>AI models</h3>
+<table>{% for tier, chain in chains.items() %}<tr><td style="width:120px">{{ {'fast':'Everyday work','smart':'Strategy and copy'}[tier] }}</td><td><b>{{ chain[0] if chain else 'Test mode (no key)' }}</b></td><td class="small muted">{% if chain[1:] %}Backups: {{ chain[1:]|join(', ') }}{% endif %}</td></tr>{% endfor %}</table>
+<p class="small muted">Add keys: <code>agency setup</code>. Choose models: <code>config/models.yaml</code>.</p></div>
+<div class="panel"><h3>Status</h3>
+<table><tr><td style="width:200px">Web search</td><td>{{ search or 'Off: research uses the AI model\'s knowledge only' }}</td></tr>
+<tr><td>AI spend this month</td><td>${{ '%.2f'|format(spend) }}</td></tr>
+<tr><td>Dashboard password</td><td>{{ 'Set' if password_set else 'Not set. Fine on your own PC; set DASHBOARD_PASSWORD in .env before putting this on a server.' }}</td></tr></table></div>
+<details class="panel"><summary><b>Budgets, review rules and schedule</b> <span class="muted small">config/settings.yaml</span></summary><pre style="max-height:none;margin-top:12px">{{ settings_yaml }}</pre></details>
 {% endblock %}

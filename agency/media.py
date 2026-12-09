@@ -28,6 +28,28 @@ def image_models(models_config: dict, env: dict[str, str]) -> list[str]:
     return [e["model"] for e in models_config.get("tiers", {}).get("image", []) if env_has(e.get("key", ""), env)]
 
 
+def photo_ad_svg(concept: ImageConcept, photo: Path, brand: dict) -> str:
+    """An ad image built from the owner's real photo with the overlay text on a brand band."""
+    import mimetypes
+
+    w, h = (int(x) for x in SIZES.get(concept.aspect, "1024x1024").split("x"))
+    mime = mimetypes.guess_type(photo.name)[0] or "image/jpeg"
+    data = base64.b64encode(photo.read_bytes()).decode("ascii")
+    c = brand["colors"]
+    text = html.escape(concept.overlay_text or "")
+    band = (
+        f'<rect x="0" y="{h - 200}" width="{w}" height="200" fill="{c["primary"]}" fill-opacity="0.92"/>'
+        f'<text x="{w / 2}" y="{h - 88}" text-anchor="middle" font-family="sans-serif" font-size="58" '
+        f'font-weight="700" fill="#FFFFFF">{text}</text>'
+        if text else ""
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<image href="data:{mime};base64,{data}" x="0" y="0" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice"/>'
+        f"{band}</svg>"
+    )
+
+
 def placeholder_svg(concept: ImageConcept, brand: dict) -> str:
     w, h = (int(x) for x in SIZES.get(concept.aspect, "1024x1024").split("x"))
     c = brand["colors"]
@@ -50,6 +72,7 @@ async def generate_images(
     env: dict[str, str],
     mock: bool = False,
     budget=None,
+    profile=None,
 ) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     brand = load_brand()
@@ -58,6 +81,15 @@ async def generate_images(
     for i, concept in enumerate(concepts, 1):
         (out_dir / f"image-{i}.prompt.txt").write_text(concept.prompt, encoding="utf-8")
         path = None
+        if profile is not None and concept.product_media:
+            from .product_media import existing
+
+            photo = existing(profile, concept.product_media)
+            if photo and photo.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+                path = out_dir / f"image-{i}.svg"
+                path.write_text(photo_ad_svg(concept, photo, brand), encoding="utf-8")
+                saved.append(path)
+                continue
         if models:
             path = await _generate_one(concept, out_dir / f"image-{i}.png", models, budget)
         if path is None:

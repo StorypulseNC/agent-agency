@@ -23,6 +23,10 @@
   ul.bullets { background: var(--surface); border-radius: var(--radius); padding: 24px 24px 24px 48px; }
   ul.bullets li { margin: 8px 0; }
   section { padding: 24px 0; }
+  .hero-media { margin: 40px 0 0; } .hero-media img, .hero-media video { width: 100%; border-radius: var(--radius); display: block; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .gallery figure { margin: 0; } .gallery img, .gallery video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); display: block; }
+  .gallery figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
   .guarantee { border: 2px solid var(--primary); border-radius: var(--radius); padding: 24px; text-align: center; }
   details { border-bottom: 1px solid var(--surface); padding: 12px 0; }
   summary { cursor: pointer; font-weight: 600; }
@@ -46,12 +50,16 @@
   <h1>{{ page.headline }}</h1>
   {% if page.subheadline %}<p class="sub">{{ page.subheadline }}</p>{% endif %}
   <a class="cta" href="{{ checkout_url }}">{{ page.cta_text }}</a>
+  {% if hero %}<figure class="hero-media">{% if hero.kind == 'video' %}<video src="{{ media_base }}{{ hero.file }}" autoplay muted loop playsinline></video>{% else %}<img src="{{ media_base }}{{ hero.file }}" alt="{{ hero.caption or page.headline }}">{% endif %}</figure>{% endif %}
 </header>
 <main class="wrap">
   {% if page.bullets %}<ul class="bullets">{% for b in page.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
   {% for s in page.sections %}
   <section><h2>{{ s.title }}</h2>{% for para in s.body.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</section>
   {% endfor %}
+  {% if gallery %}
+  <section class="gallery">{% for m in gallery %}<figure>{% if m.kind == 'video' %}<video src="{{ media_base }}{{ m.file }}" controls playsinline preload="metadata"></video>{% else %}<img src="{{ media_base }}{{ m.file }}" alt="{{ m.caption }}" loading="lazy">{% endif %}{% if m.caption %}<figcaption>{{ m.caption }}</figcaption>{% endif %}</figure>{% endfor %}</section>
+  {% endif %}
   {% if page.guarantee %}<section class="guarantee"><h3>Our guarantee</h3><p>{{ page.guarantee }}</p></section>{% endif %}
   {% if page.faq %}
   <section><h2>Questions</h2>

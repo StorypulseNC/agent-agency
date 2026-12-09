@@ -13,6 +13,12 @@ import yaml
 from pydantic import BaseModel, Field
 
 
+class MediaItem(BaseModel):
+    file: str = Field(description="File name in media/<product-slug>/")
+    kind: Literal["image", "video"] = "image"
+    caption: str = Field("", description="What it shows, in plain words. Agents read this.")
+
+
 class ProductProfile(BaseModel):
     name: str
     description: str
@@ -33,10 +39,15 @@ class ProductProfile(BaseModel):
     )
     regions: list[str] = Field(default_factory=lambda: ["US"])
     notes: str = ""
+    media: list[MediaItem] = Field(
+        default_factory=list, description="The owner's real product photos and videos."
+    )
+
+    key: str = Field("", description="Fixed ID; set once so renaming keeps photos and history together.")
 
     @property
     def slug(self) -> str:
-        return re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-") or "product"
+        return self.key or re.sub(r"[^a-z0-9]+", "-", self.name.lower()).strip("-") or "product"
 
     def missing_fields(self) -> list[str]:
         """Fields the Strategist should ask about before the research starts."""

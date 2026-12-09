@@ -42,6 +42,15 @@ Open **http://localhost:8000**. Go to **Products**, click **test** next to
    click **Run Campaign Reviewer**.
 6. **Run the coach** now and then (Coach page). Approve skill updates you like; undo any.
 
+## Product photos and videos
+
+Open a product in the dashboard and upload photos or short videos, each with a
+caption saying what it shows. The agents use them: ad images are built from your real
+photos with the headline on a brand band, video scenes show your photos and clips,
+and the landing page puts your best photo at the top with a gallery below. From
+PowerShell: `agency media add products\my-program.yaml cover.jpg --caption "the workbook"`.
+Files are stored in `media/` (kept out of git by default because they can be large).
+
 ## The team
 
 | Phase | Agents |
@@ -87,6 +96,7 @@ Open **http://localhost:8000**. Go to **Products**, click **test** next to
 | `agency grow PRODUCT` | Growth agents |
 | `agency coach [--agent NAME]` / `coach apply ID` | Performance Coach |
 | `agency skills` / `skills history NAME` / `skills undo NAME` | Skill Librarian |
+| `agency media add / list / remove PRODUCT ...` | Product photos and videos |
 
 Add `--mock` to any command that uses AI for a free test.
 

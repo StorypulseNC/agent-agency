@@ -29,7 +29,10 @@ def video_props(profile: ProductProfile, plan: VideoPlan, brand: dict | None = N
         {
             "product": profile.name,
             "hook": v.hook,
-            "scenes": [{"seconds": max(1.0, s.seconds), "on_screen_text": s.on_screen_text} for s in v.scenes],
+            "scenes": [
+                {"seconds": max(1.0, s.seconds), "on_screen_text": s.on_screen_text, **_scene_media(profile, s.media)}
+                for s in v.scenes
+            ],
             "cta": v.cta or "Learn more",
             "brand": {
                 "primary": c["primary"],
@@ -41,6 +44,18 @@ def video_props(profile: ProductProfile, plan: VideoPlan, brand: dict | None = N
         }
         for v in plan.videos
     ]
+
+
+def _scene_media(profile: ProductProfile, file: str) -> dict:
+    """Copies an owner photo/video into the studio and points the scene at it."""
+    from .product_media import copy_into, existing
+
+    path = existing(profile, file)
+    if not path:
+        return {}
+    copy_into(profile, [file], STUDIO / "public" / "products" / profile.slug)
+    kind = "video" if path.suffix.lower() in {".mp4", ".mov", ".webm", ".m4v"} else "image"
+    return {"media": f"products/{profile.slug}/{file}", "media_kind": kind}
 
 
 def write_props(run_dir: Path, props: list[dict]) -> list[Path]:
