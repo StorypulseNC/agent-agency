@@ -35,7 +35,7 @@ agency = "agency.cli:app"
 include = ["agency*"]
 
 [tool.setuptools.package-data]
-agency = ["templates/*.html", "dashboard/templates/*.html", "dashboard/static/vendor/*"]
+agency = ["templates/*.html", "dashboard/templates/*.html", "dashboard/static/*.svg", "dashboard/static/vendor/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

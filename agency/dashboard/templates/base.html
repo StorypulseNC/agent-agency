@@ -39,7 +39,7 @@
   /* ---- Night sky: the same look as the graph home page (default). ---- */
   [data-theme="cloud"] {
     color-scheme: dark;
-    --color-background: #070A18; --color-foreground: #EEF2FF; --color-card: rgba(14, 19, 42, 0.72); --color-surface: rgba(0, 0, 0, 0.32);
+    --color-background: #050505; --color-foreground: #EEF2FF; --color-card: rgba(16, 20, 40, 0.48); --color-surface: rgba(0, 0, 0, 0.32);
     --color-muted: rgba(255, 255, 255, 0.07); --color-muted-foreground: #9AA3C7; --color-border: rgba(255, 255, 255, 0.12); --color-border-strong: rgba(255, 255, 255, 0.32);
     --color-primary: #2563EB; --color-primary-hover: #1D4ED8; --color-on-primary: #FFFFFF; --color-ring: #93C5FD;
     --color-accent: #F97316; --color-accent-hover: #FB923C; --color-on-accent: #000000; --color-selected: rgba(37, 99, 235, 0.22);
@@ -50,10 +50,10 @@
     --radius: 12px; --radius-lg: 18px;
   }
   [data-theme="cloud"] body {
-    background: radial-gradient(1200px 800px at 70% 30%, #121a3d 0%, #0b1027 45%, #070A18 100%) fixed, #070A18;
+    background: url("/static/background.svg") center top / cover no-repeat fixed, #050505;
   }
   [data-theme="cloud"] .topbar, [data-theme="cloud"] .panel, [data-theme="cloud"] .tile, [data-theme="cloud"] .inbox,
-  [data-theme="cloud"] .item, [data-theme="cloud"] .seg { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  [data-theme="cloud"] .item, [data-theme="cloud"] .seg { backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
   [data-theme="cloud"] .panel, [data-theme="cloud"] .tile, [data-theme="cloud"] .item { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); }
   [data-theme="cloud"] .btn { background: rgba(255, 255, 255, 0.06); }
   [data-theme="cloud"] .btn:hover { background: rgba(255, 255, 255, 0.1); }
@@ -64,7 +64,7 @@
   [data-theme="cloud"] .tile.focus { background: linear-gradient(135deg, rgba(37, 99, 235, 0.55), rgba(14, 19, 42, 0.8)); border-color: rgba(147, 197, 253, 0.35); }
   [data-theme="cloud"] select option { background: #0E132A; }
   @media (prefers-reduced-transparency: reduce) {
-    [data-theme="cloud"] { --color-card: #0E132A; }
+    [data-theme="cloud"] { --color-card: #10142A; }
     [data-theme="cloud"] .topbar, [data-theme="cloud"] .panel, [data-theme="cloud"] .tile, [data-theme="cloud"] .inbox, [data-theme="cloud"] .item { backdrop-filter: none; }
   }
 
