@@ -77,13 +77,14 @@ Coach improves the agents from real results.
 - Keys only in `.env` (gitignored). Never print or log keys.
 - Commit on a branch and open a PR unless the owner says otherwise.
 - Every new agent: skill folder + schema + entry in `team.py` (mock comes free via `generic`).
+- Dashboard design follows `design-system/agent-agency/MASTER.md` (made with the UI UX Pro Max skill: App Shell pattern, Flat Design, trust blue `#2563EB` + orange CTA `#EA580C`, Plus Jakarta Sans). Use its tokens (`--color-*` in `base.html`); don't invent new colors or fonts.
 - Products have a fixed `key` (slug) so renaming keeps media and history; look products up by slug, never by name. Never call a real API in tests.
 
 ## Status
 
 **Done:** all four phases in a first version. Launch pipeline with 19 agents in one run;
-redesigned dashboard (sidebar layout; Approvals shows realistic previews with field
-editing; product pages with photo/video manager; job progress; results; coach; settings); Campaign Reviewer; Red Team; growth agents;
+redesigned dashboard (app shell from the design system; Approvals is an inbox: list +
+detail with realistic previews, field editing and keyboard shortcuts J/K/A/R/E; product pages with photo/video manager; job progress; results; coach; settings); Campaign Reviewer; Red Team; growth agents;
 Performance Coach with safety check, blind tests and undo; Remotion video template
 (renders verified); Dockerfile; 44 offline tests; CI on Windows and Ubuntu.
 

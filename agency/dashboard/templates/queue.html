@@ -2,113 +2,188 @@
 {% import "_previews.html" as pv %}
 {% block title %}Approvals{% endblock %}
 {% block style %}
-  .tabs { display: flex; gap: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
-  .tabs a { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 7px; font-weight: 500; font-size: 14px; }
-  .tabs a.on { background: var(--pine); color: #fff; }
-  .desk { display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: start; margin-top: 20px; }
-  .kinds { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 2px; }
-  .kinds a { display: flex; gap: 8px; justify-content: space-between; text-decoration: none; color: var(--ink); padding: 7px 10px; border-radius: 8px; font-size: 14px; }
-  .kinds a:hover { background: var(--paper); } .kinds a.on { background: var(--paper); font-weight: 600; box-shadow: inset 3px 0 0 var(--amber); }
-  .kinds .n { color: var(--muted); }
-  .batch { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0 10px; border-bottom: 2px solid var(--ink); margin: 8px 0 16px; flex-wrap: wrap; }
-  .batch h2 { margin: 0; font-size: 19px; }
-  .proof { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--amber); border-radius: 12px; margin-bottom: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
-  .proof.approved { border-left-color: var(--approve); } .proof.rejected { border-left-color: var(--reject); opacity: .85; }
-  .proof .body { padding: 18px 20px; min-width: 0; }
-  .proof .side-panel { border-left: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #FAFBF9; border-radius: 0 12px 12px 0; }
-  .proof .title { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 12px; }
-  .proof .title h3 { margin: 0; font-size: 16px; }
-  .flags { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  .flags li { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); }
-  .flags li.block { background: var(--reject-soft); }
-  .side-panel textarea { min-height: 60px; font-size: 14px; }
-  .editor { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 4px 20px 18px; }
-  .editor summary { padding: 12px 0 4px; font-weight: 600; cursor: pointer; }
+  main { max-width: none; }
+  .toolbar { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-md); }
+  .seg { display: inline-flex; background: var(--color-card); border: 1px solid var(--color-border); border-radius: 10px; padding: 3px; }
+  .seg a { text-decoration: none; color: var(--color-muted-foreground); padding: 0 14px; min-height: 34px; display: inline-flex; align-items: center; border-radius: 7px; font-weight: 600; font-size: 13px; transition: background-color .15s ease; }
+  .seg a:hover { background: var(--color-background); }
+  .seg a.on { background: var(--color-primary); color: #fff; }
+  .toolbar select { width: auto; min-width: 180px; }
+  .toolbar input[type=search] { width: 240px; }
+  .inbox { display: grid; grid-template-columns: 380px minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); min-height: 70vh; overflow: hidden; }
+  .rows { border-right: 1px solid var(--color-border); overflow-y: auto; max-height: calc(100vh - 210px); }
+  .group { position: sticky; top: 0; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 1; }
+  .group b { font-size: 13px; } .group form { margin: 0; }
+  .row { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--color-border); text-decoration: none; color: var(--color-foreground); min-height: 60px; transition: background-color .15s ease; }
+  .row:hover { background: var(--color-background); }
+  .row.sel { background: #EFF6FF; box-shadow: inset 3px 0 0 var(--color-primary); }
+  .row .ico { width: 32px; height: 32px; border-radius: 8px; background: var(--color-muted); color: var(--color-primary); display: grid; place-items: center; }
+  .row .ico svg { width: 16px; height: 16px; }
+  .row .t { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .s { font-size: 12px; color: var(--color-muted-foreground); }
+  .row .flag { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
+  .row .flag.block { background: var(--color-destructive); }
+  .detail { display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 210px); }
+  .detail .dhead { padding: var(--space-lg) var(--space-lg) var(--space-md); border-bottom: 1px solid var(--color-border); }
+  .detail .dhead h2 { margin: 0 0 6px; font-size: 20px; }
+  .detail .dbody { padding: var(--space-lg); overflow-y: auto; flex: 1; }
+  .detail .dfoot { border-top: 1px solid var(--color-border); padding: var(--space-md) var(--space-lg); background: var(--color-background); display: flex; gap: var(--space-sm); align-items: flex-start; flex-wrap: wrap; }
+  .detail .dfoot form { display: flex; gap: var(--space-sm); align-items: center; }
+  .detail .dfoot .rej { flex: 1; min-width: 260px; }
+  .detail .dfoot .rej input { flex: 1; }
+  .flags { list-style: none; padding: 0; margin: 0 0 var(--space-md); display: flex; flex-direction: column; gap: 8px; }
+  .flags li { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--color-warning-bg); color: var(--color-warning-fg); border: 1px solid #FDE68A; }
+  .flags li.block { background: var(--color-destructive-bg); color: var(--color-destructive-fg); border-color: #FECACA; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--color-muted-foreground); }
+  .editor { margin-top: var(--space-lg); border-top: 1px solid var(--color-border); padding-top: var(--space-sm); }
+  .editor summary { font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+  .hint-keys { font-size: 12px; color: var(--color-muted-foreground); margin-top: var(--space-sm); }
   /* previews */
-  .feed { max-width: 420px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .feed { max-width: 440px; border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; background: #fff; }
   .feed-top { display: flex; gap: 10px; align-items: center; padding: 12px; }
-  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--pine); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--color-primary); color: #fff; display: grid; place-items: center; font-weight: 700; }
   .feed-text { padding: 0 12px; margin: 0 0 10px; white-space: pre-line; }
-  .feed-media { aspect-ratio: 1; background: var(--canvas); display: grid; place-items: center; color: var(--muted); font: 700 20px var(--display); text-align: center; padding: 20px; }
+  .feed-media { aspect-ratio: 1; background: var(--color-muted); display: grid; place-items: center; color: var(--color-muted-foreground); font: 700 20px var(--font-heading); text-align: center; padding: 20px; }
   .feed-media img { width: 100%; height: 100%; object-fit: cover; }
-  .feed-cta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--canvas); }
-  .imgcard { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
-  .imgframe { position: relative; background: var(--canvas); border-radius: 10px; overflow: hidden; aspect-ratio: 1; }
+  .feed-cta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--color-background); }
+  .imgcard { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-md); }
+  .imgframe { position: relative; background: var(--color-muted); border-radius: 10px; overflow: hidden; aspect-ratio: 1; }
   .imgframe.ratio-4x5 { aspect-ratio: 4/5; } .imgframe.ratio-9x16 { aspect-ratio: 9/16; } .imgframe.ratio-16x9 { aspect-ratio: 16/9; }
   .imgframe img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .imgframe .overlay { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pine); color: #fff; padding: 10px; font-weight: 700; text-align: center; }
+  .imgframe .overlay { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-primary); color: #fff; padding: 10px; font-weight: 700; text-align: center; }
   .imgprompt { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 16px; gap: 6px; }
-  .imgprompt b { font: 700 18px var(--display); } .imgprompt span { font-size: 12px; color: var(--muted); }
+  .imgprompt b { font: 700 18px var(--font-heading); } .imgprompt span { font-size: 12px; color: var(--color-muted-foreground); }
   .story { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
-  .frame { flex: none; width: 108px; aspect-ratio: 9/16; background: var(--canvas); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; font: 600 13px/1.25 var(--display); }
-  .frame.hook { background: var(--ink); color: #fff; } .frame.cta { background: var(--pine); color: #fff; }
-  .frame em { font: 400 11px var(--body); opacity: .75; font-style: normal; }
-  .vid { width: 220px; border-radius: 10px; margin-bottom: 10px; display: block; }
-  .mail { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: 620px; background: #fff; }
-  .mail-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+  .frame { flex: none; width: 112px; aspect-ratio: 9/16; background: var(--color-muted); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; font: 700 13px/1.25 var(--font-heading); }
+  .frame.hook { background: var(--color-foreground); color: #fff; } .frame.cta { background: var(--color-primary); color: #fff; }
+  .frame em { font: 500 11px var(--font-body); opacity: .8; font-style: normal; }
+  .vid { width: 240px; border-radius: 10px; margin-bottom: 10px; display: block; background: #000; }
+  .mail { border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; max-width: 640px; background: #fff; }
+  .mail-head { padding: 12px 16px; border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 2px; background: var(--color-background); }
   .mail-body { padding: 4px 16px; } .mail-body p { margin: 10px 0; }
-  .brief .big, p.big { font: 600 19px/1.35 var(--display); margin: 0 0 10px; }
-  .angles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
-  .angles div { background: var(--canvas); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-  .hooks li { margin: 6px 0; font: 600 16px var(--display); }
-  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 6px 14px; margin: 0; } .kv dt { color: var(--muted); font-size: 14px; } .kv dd { margin: 0; }
-  @media (max-width: 960px) { .desk { grid-template-columns: 1fr; } .kinds { position: static; flex-direction: row; flex-wrap: wrap; } .proof { grid-template-columns: 1fr; } .proof .side-panel { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; } .imgcard { grid-template-columns: 1fr; } }
+  .brief .big, p.big { font: 700 19px/1.4 var(--font-heading); margin: 0 0 12px; }
+  .angles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
+  .angles div { background: var(--color-background); border: 1px solid var(--color-border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .hooks li { margin: 8px 0; font: 700 16px var(--font-heading); }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; margin: 0; } .kv dt { color: var(--color-muted-foreground); font-size: 14px; } .kv dd { margin: 0; }
+  @media (max-width: 1100px) { .inbox { grid-template-columns: 1fr; } .rows { max-height: 340px; border-right: 0; border-bottom: 1px solid var(--color-border); } .detail { max-height: none; } .imgcard { grid-template-columns: 1fr; } }
 {% endblock %}
 {% block body %}
+{% set icons = {
+  'ad': '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  'image': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
+  'video': '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  'email': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>',
+  'social': '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/>',
+  'outreach': '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  'strategy': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  'landing-page': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+} %}
 <div class="head">
-  <div><h1>Approvals</h1><p class="lede">Every draft your agents made, shown the way people will see it. Nothing is published or sent until you approve it. A short note when you reject helps the agents improve.</p></div>
-  <nav class="tabs" aria-label="Status">{% for s, label in [('pending','Waiting'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}<a class="{{ 'on' if s == status }}" href="/queue?status={{ s }}{% if kind %}&kind={{ kind }}{% endif %}">{{ label }}</a>{% endfor %}</nav>
+  <div><h1>Approvals</h1><p class="lede" style="margin-bottom:var(--space-md)">Each draft is shown the way people will see it. Approve it, fix it, or reject it with a short reason so the agents learn.</p></div>
 </div>
+
+<form class="toolbar" method="get" action="/queue" role="search">
+  <nav class="seg" aria-label="Status">{% for s, label in [('pending','Waiting'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}<a class="{{ 'on' if s == status }}" href="/queue?status={{ s }}{% if kind %}&kind={{ kind }}{% endif %}">{{ label }}</a>{% endfor %}</nav>
+  <input type="hidden" name="status" value="{{ status }}">
+  <label for="kind" class="small" style="margin:0 0 0 8px">Type</label>
+  <select id="kind" name="kind" onchange="this.form.submit()">
+    <option value="">Everything ({{ total }})</option>
+    {% for k, n in kind_counts %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ kind_labels.get(k, k) }} ({{ n }})</option>{% endfor %}
+  </select>
+  <input type="search" id="filter" placeholder="Filter by title" aria-label="Filter drafts by title">
+  <noscript><button class="btn small">Apply</button></noscript>
+</form>
 
 {% if not total %}
 <div class="panel empty"><h3>{{ 'All caught up' if status == 'pending' else 'Nothing here yet' }}</h3>
-<p>{% if status == 'pending' %}New drafts appear here after a launch run. Start one from <a href="/products">Products</a>.{% else %}Decided drafts show up here.{% endif %}</p></div>
+<p>{% if status == 'pending' %}New drafts appear here after a launch. Start one from <a href="/products">Products</a>.{% else %}Drafts you decide on show up here.{% endif %}</p></div>
 {% else %}
-<div class="desk">
-  <nav class="kinds" aria-label="Type of draft">
-    <a href="/queue?status={{ status }}" class="{{ 'on' if not kind }}"><span>Everything</span><span class="n">{{ total }}</span></a>
-    {% for k, n in kind_counts %}<a href="/queue?status={{ status }}&kind={{ k }}" class="{{ 'on' if k == kind }}"><span>{{ kind_labels.get(k, k) }}</span><span class="n">{{ n }}</span></a>{% endfor %}
-  </nav>
-  <div>
-  {% for run_id, items in groups.items() %}
-    <div class="batch">
-      <div><h2>{{ products_by_slug.get(items[0].product, items[0].product) }}</h2><span class="small muted">From <a href="/runs/{{ run_id }}">{{ run_id }}</a>, {{ items|length }} shown</span></div>
-      {% if status == 'pending' %}<form method="post" action="/queue/run/{{ run_id }}/approve-all"><button class="btn approve">Approve all {{ run_pending[run_id] }} from this launch</button></form>{% endif %}
+{% set flat = [] %}{% for run_id, items in groups.items() %}{% for i in items %}{% set _ = flat.append(i) %}{% endfor %}{% endfor %}
+{% set sel = (flat|selectattr('id', 'equalto', selected_id)|first) or flat[0] %}
+{% set ns = namespace(next=None, seen=false) %}
+{% for i in flat %}{% if ns.seen and ns.next is none and i.id != sel.id %}{% set ns.next = i.id %}{% endif %}{% if i.id == sel.id %}{% set ns.seen = true %}{% endif %}{% endfor %}
+{% if ns.next is none and flat|length > 1 %}{% set ns.next = flat[0].id if flat[0].id != sel.id else flat[1].id %}{% endif %}
+{% set qs = 'status=' ~ status ~ ('&kind=' ~ kind if kind else '') %}
+
+<div class="inbox">
+  <div class="rows" id="rows">
+    {% for run_id, items in groups.items() %}
+    <div class="group">
+      <div><b>{{ products_by_slug.get(items[0].product, items[0].product) }}</b><div class="small muted">{{ items|length }} shown</div></div>
+      {% if status == 'pending' %}<form method="post" action="/queue/run/{{ run_id }}/approve-all"><button class="btn small cta">Approve all {{ run_pending[run_id] }}</button></form>{% endif %}
     </div>
     {% for i in items %}
-    {% set c = i.content %}
-    <article class="proof {{ i.status }}" id="item-{{ i.id }}">
-      <div class="body">
-        <div class="title"><h3>{{ i.title }}</h3><span class="tag">{{ kind_labels.get(i.kind, i.kind) }}</span><span class="small muted">by {{ i.agent }}</span></div>
-        {{ pv.preview(i, assets.get(i.id, {}), products_by_slug.get(i.product, i.product)) }}
-      </div>
-      <aside class="side-panel">
-        <span class="tag {{ i.status }}" style="align-self:flex-start">{{ {'pending': 'Waiting for you', 'approved': 'Approved', 'rejected': 'Rejected'}[i.status] }}</span>
-        {% if c is mapping and c.compliance %}
-        <ul class="flags">{% for x in c.compliance %}<li class="{{ x.severity }}"><b>{{ 'Must fix' if x.severity == 'block' else 'Check' }}:</b> {{ x.issue }}{% if x.fix %}<br><span class="muted">{{ x.fix }}</span>{% endif %}</li>{% endfor %}</ul>
-        {% endif %}
-        {% if i.status == 'pending' %}
-        <form method="post" action="/queue/{{ i.id }}/approve" class="actions"><button class="btn approve">Approve</button></form>
-        <form method="post" action="/queue/{{ i.id }}/reject">
-          <textarea name="note" placeholder="Why not? (optional, teaches the agents)" aria-label="Reason for rejecting"></textarea>
-          <button class="btn reject" style="margin-top:6px">Reject</button>
-        </form>
-        {% elif i.note %}<p class="small"><b>Your note</b><br>{{ i.note }}</p>{% endif %}
-        {% if c is mapping and c.tracking_link %}<p class="small muted" style="word-break:break-all">Tracking link<br>{{ c.tracking_link }}</p>{% endif %}
-      </aside>
-      {% if i.status == 'pending' and i.kind != 'skill-update' %}
-      <details class="editor"><summary>Edit before approving</summary>
-        <form method="post" action="/queue/{{ i.id }}/approve">
+    {% set c = i.content %}{% set flags = c.compliance if c is mapping and c.compliance else [] %}
+    <a class="row {{ 'sel' if i.id == sel.id }}" href="/queue?{{ qs }}&item={{ i.id }}" data-title="{{ i.title|lower }}" {% if i.id == sel.id %}aria-current="true"{% endif %}>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ (icons.get(i.kind) or '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>')|safe }}</svg></span>
+      <span style="min-width:0"><span class="t" style="display:block">{{ i.title }}</span><span class="s">{{ kind_labels.get(i.kind, i.kind) }} · {{ i.agent }}</span></span>
+      <span class="actions" style="gap:6px">{% if flags %}<span class="flag {{ 'block' if flags|selectattr('severity', 'equalto', 'block')|list else '' }}" title="{{ flags|length }} compliance note(s)"></span>{% endif %}{% if status == 'all' %}<span class="tag {{ i.status }}">{{ i.status }}</span>{% endif %}</span>
+    </a>
+    {% endfor %}
+    {% endfor %}
+  </div>
+
+  {% set c = sel.content %}
+  <section class="detail" aria-label="Selected draft">
+    <div class="dhead">
+      <div class="meta"><span class="tag">{{ kind_labels.get(sel.kind, sel.kind) }}</span><span class="tag {{ sel.status }}">{{ {'pending': 'Waiting for you', 'approved': 'Approved', 'rejected': 'Rejected'}[sel.status] }}</span><span>by {{ sel.agent }}</span><span>from <a href="/runs/{{ sel.run_id }}">{{ sel.run_id }}</a></span></div>
+      <h2 style="margin-top:10px">{{ sel.title }}</h2>
+    </div>
+    <div class="dbody">
+      {% if c is mapping and c.compliance %}
+      <ul class="flags">{% for x in c.compliance %}<li class="{{ x.severity }}"><b>{{ 'Must fix before publishing' if x.severity == 'block' else 'Worth checking' }}:</b> {{ x.issue }}{% if x.fix %}<br>{{ x.fix }}{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+      {{ pv.preview(sel, assets.get(sel.id, {}), products_by_slug.get(sel.product, sel.product)) }}
+      {% if c is mapping and c.tracking_link %}<p class="small muted" style="word-break:break-all;margin-top:var(--space-md)"><b>Tracking link</b><br>{{ c.tracking_link }}</p>{% endif %}
+      {% if sel.status != 'pending' and sel.note %}<p class="small"><b>Your note:</b> {{ sel.note }}</p>{% endif %}
+      {% if sel.status == 'pending' and sel.kind != 'skill-update' %}
+      <details class="editor" id="editor"><summary>Edit before approving</summary>
+        <form method="post" action="/queue/{{ sel.id }}/approve">
+          <input type="hidden" name="next" value="{{ ns.next or '' }}"><input type="hidden" name="qs" value="{{ qs }}">
           {{ pv.edit_fields(c) }}
           <label>Note <span class="hint">(optional)</span></label><input type="text" name="note">
-          <div class="actions" style="margin-top:12px"><button class="btn approve">Save changes and approve</button></div>
+          <div class="actions" style="margin-top:var(--space-md)"><button class="btn approve">Save changes and approve</button></div>
         </form>
       </details>
       {% endif %}
-    </article>
-    {% endfor %}
-  {% endfor %}
-  </div>
+    </div>
+    {% if sel.status == 'pending' %}
+    <div class="dfoot">
+      <form method="post" action="/queue/{{ sel.id }}/approve" id="approve-form">
+        <input type="hidden" name="next" value="{{ ns.next or '' }}"><input type="hidden" name="qs" value="{{ qs }}">
+        <button class="btn approve" id="approve-btn">Approve <kbd style="background:transparent;color:#DCFCE7;border-color:#86EFAC">A</kbd></button>
+      </form>
+      <form method="post" action="/queue/{{ sel.id }}/reject" class="rej">
+        <input type="hidden" name="next" value="{{ ns.next or '' }}"><input type="hidden" name="qs" value="{{ qs }}">
+        <input type="text" name="note" id="reject-note" placeholder="Why not? Helps the agents improve" aria-label="Reason for rejecting">
+        <button class="btn reject">Reject</button>
+      </form>
+      <div class="hint-keys" style="width:100%"><kbd>J</kbd> <kbd>K</kbd> next and previous · <kbd>A</kbd> approve · <kbd>R</kbd> write a reason · <kbd>E</kbd> edit</div>
+    </div>
+    {% endif %}
+  </section>
 </div>
+<script>
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#rows .row'));
+  var current = rows.findIndex(function (r) { return r.classList.contains('sel'); });
+  if (rows[current]) rows[current].scrollIntoView({ block: 'nearest' });
+  document.getElementById('filter').addEventListener('input', function (e) {
+    var q = e.target.value.toLowerCase();
+    rows.forEach(function (r) { r.style.display = r.dataset.title.indexOf(q) === -1 ? 'none' : ''; });
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if ((k === 'j' || k === 'arrowdown') && rows[current + 1]) { e.preventDefault(); location.href = rows[current + 1].href; }
+    else if ((k === 'k' || k === 'arrowup') && rows[current - 1]) { e.preventDefault(); location.href = rows[current - 1].href; }
+    else if (k === 'a' && document.getElementById('approve-form')) { e.preventDefault(); document.getElementById('approve-form').submit(); }
+    else if (k === 'r' && document.getElementById('reject-note')) { e.preventDefault(); document.getElementById('reject-note').focus(); }
+    else if (k === 'e' && document.getElementById('editor')) { e.preventDefault(); var d = document.getElementById('editor'); d.open = true; d.scrollIntoView({ block: 'start' }); }
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}

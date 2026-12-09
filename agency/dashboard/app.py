@@ -454,7 +454,7 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
 
     # ---- approval queue -----------------------------------------------------------------------------
     @app.get("/queue", response_class=HTMLResponse)
-    def queue(request: Request, status: str = "pending", kind: str = ""):
+    def queue(request: Request, status: str = "pending", kind: str = "", item: int = 0):
         store = _store()
         everything = store.list_approvals(None if status == "all" else status)
         counts: dict[str, int] = {}
@@ -470,7 +470,8 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
         return page(request, "queue.html", groups=groups, status=status, kind=kind, total=len(everything),
                     kind_counts=sorted(counts.items(), key=lambda kv: KIND_ORDER.get(kv[0], 99)),
                     kind_labels=KIND_LABELS, assets={i["id"]: _assets(i) for i in items},
-                    products_by_slug={pr.slug: pr.name for _, pr in _products()}, run_pending=pending_by_run)
+                    products_by_slug={pr.slug: pr.name for _, pr in _products()}, run_pending=pending_by_run,
+                    selected_id=item)
 
     @app.post("/queue/{item_id}/{decision}")
     async def decide(item_id: int, decision: str, request: Request):
@@ -493,7 +494,13 @@ def create_app(enable_scheduler: bool = True) -> FastAPI:
             store.decide(item_id, "rejected", note)
         else:
             raise HTTPException(404, "Unknown decision")
-        return RedirectResponse(str(request.headers.get("referer") or "/queue").split("#")[0] + f"#item-{item_id}", 303)
+        from urllib.parse import quote
+
+        qs = str(form.get("qs", "status=pending"))
+        qs = "&".join(part for part in qs.split("&") if part.split("=")[0] in ("status", "kind"))
+        nxt = str(form.get("next", "")).strip()
+        target = f"/queue?{quote(qs, safe='=&')}" + (f"&item={int(nxt)}" if nxt.isdigit() else "")
+        return RedirectResponse(target, 303)
 
     @app.post("/queue/run/{run_id}/approve-all")
     def approve_run(run_id: str):

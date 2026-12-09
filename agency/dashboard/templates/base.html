@@ -6,100 +6,152 @@
 <title>{% block title %}Agent Agency{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Design system: design-system/agent-agency/MASTER.md (UI UX Pro Max:
+     App Shell pattern, Flat Design style, trust blue + orange CTA, Plus Jakarta Sans). */
   :root {
-    --pine: #123B36; --pine-2: #1B4D46; --pine-text: #CFE3DD;
-    --canvas: #EEF1EC; --paper: #FFFFFF; --ink: #1A2421; --muted: #5E6B66; --line: #D9DFD9;
-    --amber: #E0A526; --amber-soft: #FBF1D9; --approve: #1F7A50; --approve-soft: #E3F2E9;
-    --reject: #B23A30; --reject-soft: #F8E4E1; --link: #1D5C8F;
-    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-    --body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --color-primary: #2563EB; --color-primary-hover: #1D4ED8; --color-on-primary: #FFFFFF;
+    --color-accent: #EA580C; --color-accent-hover: #C2410C; --color-on-accent: #000000;
+    --color-background: #F8FAFC; --color-foreground: #1E293B;
+    --color-card: #FFFFFF; --color-muted: #E9EFF8; --color-muted-foreground: #475569;
+    --color-border: #E2E8F0; --color-ring: #2563EB;
+    --color-success: #15803D; --color-success-bg: #DCFCE7; --color-success-fg: #166534;
+    --color-warning-bg: #FEF3C7; --color-warning-fg: #92400E;
+    --color-destructive: #DC2626; --color-destructive-bg: #FEE2E2; --color-destructive-fg: #991B1B;
+    --font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px;
+    --radius: 10px; --radius-lg: 16px;
+    /* names used by page-level styles */
+    --pine: var(--color-foreground); --pine-2: #334155; --pine-text: #CBD5E1;
+    --canvas: var(--color-background); --paper: var(--color-card); --ink: var(--color-foreground);
+    --muted: var(--color-muted-foreground); --line: var(--color-border); --link: var(--color-primary);
+    --amber: var(--color-accent); --amber-soft: var(--color-warning-bg);
+    --approve: var(--color-success); --approve-soft: var(--color-success-bg);
+    --reject: var(--color-destructive); --reject-soft: var(--color-destructive-bg);
+    --display: var(--font-heading); --body: var(--font-body);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { font: 15px/1.55 var(--body); color: var(--ink); background: var(--canvas); display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
-  a { color: var(--link); }
-  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  body { font: 15px/1.55 var(--font-body); color: var(--color-foreground); background: var(--color-background);
+         display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  a { color: var(--color-primary); }
+  a, button, summary, select, label[for] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; border-radius: 4px; }
 
   /* sidebar */
-  .side { background: var(--pine); color: var(--pine-text); padding: 22px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; }
-  .side .mark { font: 700 21px/1.1 var(--display); color: #fff; padding: 0 10px 22px; letter-spacing: -0.01em; }
-  .side .mark small { display: block; font: 400 13px var(--body); color: var(--pine-text); opacity: .8; margin-top: 4px; letter-spacing: 0; }
-  .side a { color: var(--pine-text); text-decoration: none; padding: 9px 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-weight: 500; }
-  .side a:hover { background: var(--pine-2); color: #fff; }
-  .side a.on { background: var(--pine-2); color: #fff; box-shadow: inset 3px 0 0 var(--amber); }
-  .side svg { width: 18px; height: 18px; flex: none; opacity: .9; }
-  .side .count { margin-left: auto; background: var(--amber); color: var(--ink); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; }
-  .side .foot { margin-top: auto; font-size: 13px; padding: 10px; opacity: .75; }
+  .side { background: var(--color-card); border-right: 1px solid var(--color-border); padding: var(--space-lg) var(--space-md);
+          position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; }
+  .side .mark { display: flex; align-items: center; gap: 10px; font: 800 17px var(--font-heading); padding: 0 8px var(--space-lg); color: var(--color-foreground); }
+  .side .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--color-primary); display: grid; place-items: center; color: #fff; }
+  .side .logo svg { width: 18px; height: 18px; }
+  .side .label { font-size: 12px; font-weight: 600; color: var(--color-muted-foreground); padding: var(--space-md) 10px 6px; }
+  .side a { color: var(--color-muted-foreground); text-decoration: none; padding: 0 10px; min-height: 40px; border-radius: 8px;
+            display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; transition: background-color .15s ease, color .15s ease; }
+  .side a:hover { background: var(--color-background); color: var(--color-foreground); }
+  .side a.on { background: var(--color-muted); color: var(--color-primary); }
+  .side svg { width: 18px; height: 18px; flex: none; }
+  .side .count { margin-left: auto; background: var(--color-accent); color: var(--color-on-accent); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  .side .foot { margin-top: auto; font-size: 12px; color: var(--color-muted-foreground); padding: 10px; border-top: 1px solid var(--color-border); }
 
-  main { padding: 34px 40px 80px; max-width: 1180px; width: 100%; }
-  h1 { font: 700 34px/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 6px; }
-  h2 { font: 700 21px/1.2 var(--display); letter-spacing: -0.01em; margin: 32px 0 12px; }
-  h3 { font: 600 16px/1.3 var(--body); margin: 0 0 6px; }
-  .lede { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 70ch; }
-  .muted { color: var(--muted); } .small { font-size: 13px; }
-  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+  /* top bar */
+  .shell { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { height: 60px; border-bottom: 1px solid var(--color-border); background: var(--color-card); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 var(--space-xl); position: sticky; top: 0; z-index: 5; gap: var(--space-md); }
+  .crumb { font-weight: 600; color: var(--color-muted-foreground); font-size: 14px; }
+  .crumb b { color: var(--color-foreground); }
+  main { padding: var(--space-xl); width: 100%; max-width: 1320px; }
+  h1 { font: 800 26px/1.2 var(--font-heading); letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font: 700 18px/1.3 var(--font-heading); margin: var(--space-xl) 0 var(--space-md); }
+  h3 { font: 700 15px/1.35 var(--font-heading); margin: 0 0 6px; }
+  .lede { color: var(--color-muted-foreground); margin: 0 0 var(--space-lg); max-width: 72ch; }
+  .muted { color: var(--color-muted-foreground); } .small { font-size: 13px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-sm); }
 
-  /* surfaces */
-  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
-  .panel.flat { box-shadow: none; }
+  /* surfaces: flat, crisp 1px borders */
+  .panel { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-lg); margin-bottom: var(--space-md); }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--color-border); vertical-align: top; font-size: 14px; }
+  th { font-size: 12px; color: var(--color-muted-foreground); font-weight: 600; background: var(--color-background); }
   tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--color-background); }
 
-  /* controls */
-  .btn { font: 600 14px var(--body); border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 9px 14px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-  .btn:hover { border-color: var(--muted); }
-  .btn.go { background: var(--pine); border-color: var(--pine); color: #fff; }
-  .btn.go:hover { background: var(--pine-2); }
-  .btn.approve { background: var(--approve); border-color: var(--approve); color: #fff; }
-  .btn.reject { color: var(--reject); }
-  .btn.quiet { border-color: transparent; background: transparent; color: var(--muted); }
-  .btn.small { padding: 5px 10px; font-size: 13px; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  input[type=text], input[type=number], input[type=url], input[type=file], textarea, select {
-    font: 15px var(--body); width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+  /* controls: 40px+ targets */
+  .btn { font: 600 14px var(--font-body); border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-foreground);
+         min-height: 40px; padding: 0 16px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+         transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+  .btn:hover { background: var(--color-background); border-color: #CBD5E1; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.go { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .btn.go:hover { background: var(--color-primary-hover); }
+  .btn.cta { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+  .btn.cta:hover { background: var(--color-accent-hover); color: #fff; }
+  .btn.approve { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+  .btn.approve:hover { background: #166534; }
+  .btn.reject { color: var(--color-destructive); }
+  .btn.reject:hover { background: var(--color-destructive-bg); border-color: #FCA5A5; }
+  .btn.quiet { border-color: transparent; background: transparent; color: var(--color-muted-foreground); }
+  .btn.quiet:hover { background: var(--color-muted); color: var(--color-foreground); }
+  .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; }
+  input[type=text], input[type=number], input[type=url], input[type=search], input[type=file], textarea, select {
+    font: 14px var(--font-body); width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px;
+    background: #fff; color: var(--color-foreground); transition: border-color .15s ease; }
+  input:hover, textarea:hover, select:hover { border-color: #CBD5E1; }
+  input:focus, textarea:focus, select:focus { border-color: var(--color-primary); outline: 2px solid #BFDBFE; outline-offset: 0; }
   textarea { min-height: 76px; resize: vertical; }
-  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; }
-  label .hint { font-weight: 400; color: var(--muted); }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: var(--space-md) 0 6px; }
+  label .hint { font-weight: 400; color: var(--color-muted-foreground); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 var(--space-md); }
 
-  /* status */
-  .tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--canvas); color: var(--muted); white-space: nowrap; }
-  .tag.pending, .tag.running, .tag.wait, .tag.improve, .tag.warn { background: var(--amber-soft); color: #8A6008; }
-  .tag.approved, .tag.done, .tag.scale, .tag.winner { background: var(--approve-soft); color: var(--approve); }
-  .tag.rejected, .tag.failed, .tag.terminate, .tag.flop, .tag.block { background: var(--reject-soft); color: var(--reject); }
-  .notice { border-left: 4px solid var(--amber); background: var(--amber-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin-bottom: 16px; }
-  .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
-  .empty h3 { color: var(--ink); font: 700 20px var(--display); }
-  pre { background: var(--canvas); padding: 12px; border-radius: 9px; overflow: auto; font-size: 13px; white-space: pre-wrap; max-height: 360px; }
-  code { font-size: 13px; background: var(--canvas); padding: 1px 5px; border-radius: 5px; }
+  /* status badges (semantic) */
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--color-muted); color: var(--color-muted-foreground); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .tag.pending, .tag.running, .tag.wait, .tag.improve, .tag.warn { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .tag.approved, .tag.done, .tag.scale, .tag.winner { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .tag.rejected, .tag.failed, .tag.terminate, .tag.flop, .tag.block { background: var(--color-destructive-bg); color: var(--color-destructive-fg); }
+  .notice { border: 1px solid #FDE68A; background: var(--color-warning-bg); color: var(--color-warning-fg); padding: 12px 16px; border-radius: var(--radius); margin-bottom: var(--space-md); }
+  .notice code { background: #FDE68A; }
+  .empty { text-align: center; padding: var(--space-2xl) var(--space-lg); color: var(--color-muted-foreground); }
+  .empty h3 { color: var(--color-foreground); font-size: 18px; }
+  pre { background: var(--color-background); border: 1px solid var(--color-border); padding: 12px; border-radius: 8px; overflow: auto; font-size: 13px; white-space: pre-wrap; max-height: 360px; }
+  code { font-size: 13px; background: var(--color-muted); padding: 1px 6px; border-radius: 5px; }
+  kbd { font: 600 11px var(--font-body); border: 1px solid var(--color-border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; color: var(--color-muted-foreground); }
 
-  @media (max-width: 860px) {
+  @media (max-width: 900px) {
     body { grid-template-columns: 1fr; }
-    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
-    .side .mark, .side .foot { display: none; }
-    main { padding: 22px 16px 60px; }
+    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: var(--space-sm); border-right: 0; border-bottom: 1px solid var(--color-border); }
+    .side .mark, .side .foot, .side .label { display: none; }
+    .topbar { position: static; padding: 0 var(--space-md); }
+    main { padding: var(--space-md); }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   {% block style %}{% endblock %}
 </style>
 </head>
 <body>
 {% set here = request.url.path %}
 <nav class="side" aria-label="Main">
-  <div class="mark">Agent Agency<small>Your marketing team</small></div>
-  <a href="/" class="{{ 'on' if here == '/' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="/queue" class="{{ 'on' if here.startswith('/queue') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Approvals{% if pending_count %}<span class="count">{{ pending_count }}</span>{% endif %}</a>
-  <a href="/products" class="{{ 'on' if here.startswith('/products') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Products</a>
-  <a href="/runs" class="{{ 'on' if here.startswith('/runs') or here.startswith('/jobs') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Launch kits</a>
-  <a href="/results" class="{{ 'on' if here.startswith('/results') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</a>
-  <a href="/coach" class="{{ 'on' if here.startswith('/coach') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Coach</a>
-  <a href="/settings" class="{{ 'on' if here.startswith('/settings') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
-  <div class="foot">Nothing goes out without your approval.</div>
+  <div class="mark"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 18l5-12 3 7 3-4 5 9"/></svg></span>Agent Agency</div>
+  <a href="/" class="{{ 'on' if here == '/' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</a>
+  <a href="/queue" class="{{ 'on' if here.startswith('/queue') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Approvals{% if pending_count %}<span class="count" aria-label="{{ pending_count }} waiting">{{ pending_count }}</span>{% endif %}</a>
+  <a href="/products" class="{{ 'on' if here.startswith('/products') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>Products</a>
+  <a href="/runs" class="{{ 'on' if here.startswith('/runs') or here.startswith('/jobs') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>Launch kits</a>
+  <a href="/results" class="{{ 'on' if here.startswith('/results') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>Results</a>
+  <div class="label">Improve</div>
+  <a href="/coach" class="{{ 'on' if here.startswith('/coach') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/></svg>Coach</a>
+  <a href="/settings" class="{{ 'on' if here.startswith('/settings') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Settings</a>
+  <div class="foot">Nothing is published or sent until you approve it.</div>
 </nav>
-<main id="main">{% block body %}{% endblock %}</main>
+<div class="shell">
+  <header class="topbar">
+    <div class="crumb">{% block crumb %}<b>{{ self.title()|replace(' · Agent Agency', '') }}</b>{% endblock %}</div>
+    <div class="actions">
+      {% if pending_count %}<a class="btn small" href="/queue">{{ pending_count }} waiting for you</a>{% endif %}
+      <a class="btn small go" href="/products">New launch</a>
+    </div>
+  </header>
+  <main id="main">{% block body %}{% endblock %}</main>
+</div>
 </body>
 </html>
