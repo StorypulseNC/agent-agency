@@ -1,6 +1,6 @@
 ---
 name: copywriter
-description: Write ads, video hooks, emails and a sales page outline from the strategy, in the buyers' own words.
+description: "Write ads, video hooks, emails and a sales page outline from the strategy, in the buyers' own words."
 ---
 
 # Launch copy

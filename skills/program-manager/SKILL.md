@@ -1,6 +1,6 @@
 ---
 name: program-manager
-description: Summarize a run for the owner, flag risks, set next steps and suggest what to try next.
+description: "Summarize a run for the owner, flag risks, set next steps and suggest what to try next."
 ---
 
 # Program manager report

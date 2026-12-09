@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Products</h1>
+{% for path, p in products %}
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div><b>{{ p.name }}</b> <span class="pill">{{ p.type }}</span> {% if p.price %}<span class="pill">{{ p.price }} {{ p.currency }}</span>{% endif %}
+      <div class="muted small">{{ p.description[:180] }}</div>
+      {% if p.missing_fields() %}<div class="small">Missing: {{ p.missing_fields()|join(', ') }} (agents will assume; edit <code>products/{{ path.name }}</code> to add)</div>{% endif %}
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    {% for action, label in [('launch','Run launch'),('grow','Growth agents'),('review','Review results'),('redteam','Red team chat'),('coach','Coach agents')] %}
+    <form method="post" action="/products/{{ p.slug }}/{{ action }}" class="row">
+      <button class="{{ 'primary' if action == 'launch' }}" name="mock" value="">{{ label }}</button>
+      <button name="mock" value="1" title="Free test with example data">test</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% else %}<p class="muted">No products yet.</p>{% endfor %}
+
+<h2>Add a product</h2>
+<form class="card" method="post" action="/products">
+  <label>Name</label><input type="text" name="name" required>
+  <label>Description: what it is, what's inside, how it's delivered</label><textarea name="description" required></textarea>
+  <div class="grid">
+    <div><label>Type</label><select name="type"><option>digital</option><option>physical</option><option>service</option><option>client</option></select></div>
+    <div><label>Price</label><input type="number" step="0.01" name="price"></div>
+    <div><label>Sales page URL</label><input type="url" name="sales_page"></div>
+  </div>
+  <label>Who it's for</label><input type="text" name="audience">
+  <label>Main promise (the result buyers get)</label><input type="text" name="promise">
+  <label>Brand voice</label><input type="text" name="brand_voice" placeholder="warm, direct, no hype">
+  <label>Channels (comma separated)</label><input type="text" name="channels" placeholder="website, instagram, tiktok, email">
+  <label>Real proof: results or testimonials you can show (one per line; never invented)</label><textarea name="proof"></textarea>
+  <p><button class="primary">Save product</button></p>
+</form>
+{% endblock %}

@@ -33,3 +33,9 @@ tiers:
       key: OPENROUTER_API_KEY
     - model: deepseek/deepseek-reasoner
       key: DEEPSEEK_API_KEY
+
+  # Ad images (Creative Director). Only used when you run `agency images`.
+  # Without one of these keys, branded placeholders are saved with the prompts.
+  image:
+    - model: openai/gpt-image-1
+      key: OPENAI_API_KEY

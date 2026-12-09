@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="row" style="justify-content:space-between"><h1>Approvals</h1>
+<div class="row">{% for s in ['pending','approved','rejected','all'] %}<a class="btn {{ 'primary' if s == status }}" href="/queue?status={{ s }}">{{ s }}</a>{% endfor %}</div></div>
+<p class="muted small">Nothing goes out until you approve it. Rejection notes teach the agents (the Performance Coach reads them).</p>
+{% for run_id, items in groups.items() %}
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">{{ run_id }}</h2>
+    {% if status == 'pending' %}<form method="post" action="/queue/run/{{ run_id }}/approve-all"><button class="good">Approve launch kit ({{ items|length }})</button></form>{% endif %}
+  </div>
+  {% for i in items %}
+  {% set c = i.content %}
+  <details style="border-top:1px solid var(--line);padding:10px 0">
+    <summary><b>#{{ i.id }}</b> {{ i.title }} <span class="pill">{{ i.kind }}</span> <span class="pill {{ i.status }}">{{ i.status }}</span>
+      {% if c is mapping and c.compliance %}{% for x in c.compliance %}<span class="pill {{ x.severity }}">{{ 'must fix' if x.severity == 'block' else 'check' }}: {{ x.issue[:50] }}</span>{% endfor %}{% endif %}
+      <span class="muted small">· {{ i.agent }}</span></summary>
+    {% if c is mapping and c.compliance %}<ul class="small">{% for x in c.compliance %}<li><b>{{ x.severity }}</b>: {{ x.issue }}. Fix: {{ x.fix }}</li>{% endfor %}</ul>{% endif %}
+    {% if c is mapping and c.tracking_link %}<p class="small">Tracking link: <code>{{ c.tracking_link }}</code></p>{% endif %}
+    {% if i.kind == 'skill-update' %}<p class="small">Approving this rewrites the <b>{{ c.skill }}</b> skill. The current version is saved and can be undone on the Coach page.</p>
+      <pre>{{ c.new_instructions }}</pre>{% endif %}
+    {% if i.status == 'pending' %}
+    <form method="post" action="/queue/{{ i.id }}/approve">
+      <label>Edit before approving (optional)</label><textarea name="content" style="font-family:monospace;min-height:160px">{{ pretty(c) }}</textarea>
+      <label>Note (optional)</label><input type="text" name="note">
+      <div class="row" style="margin-top:8px"><button class="good">Approve</button>
+        <button class="bad" formaction="/queue/{{ i.id }}/reject">Reject</button></div>
+    </form>
+    {% else %}<pre>{{ pretty(c) }}</pre>{% if i.note %}<p class="small">Note: {{ i.note }}</p>{% endif %}{% endif %}
+  </details>
+  {% endfor %}
+</div>
+{% else %}<p class="muted">Nothing here.</p>{% endfor %}
+{% endblock %}

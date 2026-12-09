@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Overview</h1>
+<div class="grid">
+  <div class="card stat"><b>{{ pending_count }}</b><span>drafts waiting for approval</span></div>
+  <div class="card stat"><b>{{ products|length }}</b><span>products</span></div>
+  <div class="card stat"><b>${{ '%.2f'|format(spend) }}</b><span>AI spend this month (cap ${{ cap }})</span></div>
+  <div class="card stat"><b>{{ routing.fast or 'test mode' }}</b><span>fast tier · smart: {{ routing.smart or 'test mode' }}</span></div>
+</div>
+{% if not routing.fast %}
+<div class="card">No AI key yet, so runs use free test mode. Add a key with <code>agency setup</code> in PowerShell.</div>
+{% endif %}
+{% if pending_count %}<p><a class="btn primary" href="/queue">Review {{ pending_count }} drafts</a></p>{% endif %}
+
+{% if jobs %}
+<h2>Running and recent jobs</h2>
+<table><tr><th>Job</th><th>Status</th><th>Started</th></tr>
+{% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.title }}</a></td><td><span class="pill {{ j.status }}">{{ j.status }}</span></td><td>{{ j.started }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+
+<h2>Recent runs</h2>
+{% if runs %}
+<table><tr><th>Run</th><th>When</th><th></th></tr>
+{% for r in runs %}<tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a> {% if r.mock %}<span class="pill">test</span>{% endif %}</td><td>{{ r.when }}</td>
+<td>{% if r.has_landing %}<a href="/lp/{{ r.id }}" target="_blank">landing page</a>{% endif %}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="muted">No runs yet. Start one from <a href="/products">Products</a>.</p>{% endif %}
+{% endblock %}

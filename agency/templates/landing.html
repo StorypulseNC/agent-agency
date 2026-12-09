@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.headline }}</title>
+<meta name="description" content="{{ page.subheadline }}">
+<style>
+  :root {
+    --primary: {{ brand.colors.primary }}; --ink: {{ brand.colors.ink }}; --muted: {{ brand.colors.muted }};
+    --bg: {{ brand.colors.background }}; --surface: {{ brand.colors.surface }}; --radius: {{ brand.radius }};
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 {{ brand.fonts.body|safe }}; }
+  h1, h2, h3 { font-family: {{ brand.fonts.heading|safe }}; line-height: 1.2; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+  .hero { padding-top: 72px; padding-bottom: 48px; text-align: center; }
+  h1 { font-size: clamp(32px, 5vw, 48px); margin: 0 0 16px; }
+  .sub { color: var(--muted); font-size: 20px; margin: 0 0 32px; }
+  .cta { display: inline-block; background: var(--primary); color: #fff; padding: 16px 32px;
+         border-radius: var(--radius); text-decoration: none; font-weight: 600; font-size: 18px; }
+  .cta:hover { filter: brightness(1.08); }
+  ul.bullets { background: var(--surface); border-radius: var(--radius); padding: 24px 24px 24px 48px; }
+  ul.bullets li { margin: 8px 0; }
+  section { padding: 24px 0; }
+  .guarantee { border: 2px solid var(--primary); border-radius: var(--radius); padding: 24px; text-align: center; }
+  details { border-bottom: 1px solid var(--surface); padding: 12px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .center { text-align: center; padding: 40px 0 72px; }
+  footer { color: var(--muted); font-size: 14px; text-align: center; padding: 24px; }
+  #chat-btn { position: fixed; right: 20px; bottom: 20px; background: var(--primary); color: #fff; border: 0;
+              border-radius: 999px; padding: 14px 20px; font: 600 16px system-ui; cursor: pointer; }
+  #chat { position: fixed; right: 20px; bottom: 80px; width: min(360px, 90vw); height: 460px; display: none;
+          flex-direction: column; background: #fff; border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,.18); overflow: hidden; }
+  #chat .chat-head { padding: 12px 16px; background: var(--primary); color: #fff; text-align: left; font: 600 15px system-ui; }
+  #log { flex: 1; overflow-y: auto; padding: 12px; font-size: 15px; }
+  .msg { margin: 8px 0; padding: 8px 12px; border-radius: 10px; max-width: 85%; }
+  .bot { background: var(--surface); } .me { background: var(--primary); color: #fff; margin-left: auto; }
+  #chat form { display: flex; border-top: 1px solid var(--surface); }
+  #chat input { flex: 1; border: 0; padding: 12px; font: 15px system-ui; }
+  #chat button { border: 0; background: none; color: var(--primary); font-weight: 600; padding: 0 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="wrap hero">
+  <h1>{{ page.headline }}</h1>
+  {% if page.subheadline %}<p class="sub">{{ page.subheadline }}</p>{% endif %}
+  <a class="cta" href="{{ checkout_url }}">{{ page.cta_text }}</a>
+</header>
+<main class="wrap">
+  {% if page.bullets %}<ul class="bullets">{% for b in page.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  {% for s in page.sections %}
+  <section><h2>{{ s.title }}</h2>{% for para in s.body.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</section>
+  {% endfor %}
+  {% if page.guarantee %}<section class="guarantee"><h3>Our guarantee</h3><p>{{ page.guarantee }}</p></section>{% endif %}
+  {% if page.faq %}
+  <section><h2>Questions</h2>
+  {% for f in page.faq %}<details><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>{% endfor %}
+  </section>
+  {% endif %}
+  <div class="center"><a class="cta" href="{{ checkout_url }}">{{ page.cta_text }}</a></div>
+</main>
+<footer>&copy; {{ brand.name }}</footer>
+
+{% if chat_endpoint %}
+<button id="chat-btn" type="button">Questions? Chat with our AI assistant</button>
+<div id="chat" role="dialog" aria-label="Chat with our AI assistant">
+  <div class="chat-head">AI assistant · answers about {{ product_name }}</div>
+  <div id="log"></div>
+  <form><input id="q" autocomplete="off" placeholder="Type your question" aria-label="Your question"><button>Send</button></form>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('chat'), log = document.getElementById('log'), q = document.getElementById('q');
+  var history = [], session = Math.random().toString(36).slice(2);
+  function add(text, who) { var d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+  document.getElementById('chat-btn').onclick = function () {
+    box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+    if (!log.childNodes.length) add("Hi! I'm an AI assistant. Ask me anything about {{ product_name|e }}.", 'bot');
+  };
+  box.querySelector('form').onsubmit = function (e) {
+    e.preventDefault(); var text = q.value.trim(); if (!text) return;
+    add(text, 'me'); q.value = ''; history.push({ role: 'user', content: text });
+    fetch('{{ chat_endpoint }}', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: session, messages: history }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { history.push({ role: 'assistant', content: d.reply }); add(d.reply, 'bot'); })
+      .catch(function () { add('Sorry, something went wrong. Please try again.', 'bot'); });
+  };
+})();
+</script>
+{% endif %}
+</body>
+</html>

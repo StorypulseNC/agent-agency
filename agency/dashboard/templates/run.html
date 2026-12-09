@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ run_id }}{% endblock %}
+{% block body %}
+<div class="row" style="justify-content:space-between"><h1>{{ run_id }}</h1>
+<div class="row">
+  {% if has_landing %}<a class="btn primary" href="/lp/{{ run_id }}" target="_blank">Open landing page + chat</a>{% endif %}
+  <a class="btn" href="/queue">Approvals</a>
+</div></div>
+{% if images %}<h2>Images</h2><div class="row">{% for f in images if not f.endswith('.txt') %}<a href="/runs/{{ run_id }}/files/images/{{ f }}" target="_blank"><img src="/runs/{{ run_id }}/files/images/{{ f }}" style="height:160px;border-radius:8px;border:1px solid var(--line)"></a>{% endfor %}</div>{% endif %}
+{% if videos %}<h2>Videos</h2><div class="row">{% for f in videos %}{% if f.endswith('.mp4') %}<video src="/runs/{{ run_id }}/files/videos/{{ f }}" controls style="height:280px"></video>{% else %}<a class="pill" href="/runs/{{ run_id }}/files/videos/{{ f }}">{{ f }}</a>{% endif %}{% endfor %}</div>
+<p class="small muted">Render videos: <code>agency video {{ run_id }}</code> · images: <code>agency images {{ run_id }}</code></p>{% endif %}
+<div class="doc">{{ html|safe }}</div>
+<details class="card" style="margin-top:14px"><summary>All files in this run ({{ files|length }})</summary>
+<div class="row" style="margin-top:8px">{% for f in files %}<a class="pill" href="/runs/{{ run_id }}/files/{{ f }}" target="_blank">{{ f }}</a>{% endfor %}</div></details>
+{% endblock %}

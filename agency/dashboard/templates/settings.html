@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Settings</h1>
+<div class="card"><b>Model routing</b>
+<table>{% for tier, chain in chains.items() %}<tr><td>{{ tier }}</td><td>{{ chain[0] if chain else 'none (test mode)' }}</td><td class="small muted">backups: {{ chain[1:]|join(', ') or '-' }}</td></tr>{% endfor %}</table>
+<p class="small muted">Add keys with <code>agency setup</code>. Change which models each tier uses in <code>config/models.yaml</code>.</p></div>
+<div class="card"><b>Web search:</b> {{ search or 'off (research uses model knowledge only)' }}<br>
+<b>AI spend this month:</b> ${{ '%.2f'|format(spend) }}<br>
+<b>Dashboard password:</b> {{ 'set' if password_set else 'not set (fine on your own PC; set DASHBOARD_PASSWORD in .env before using a server)' }}</div>
+<div class="card"><b>config/settings.yaml</b><pre style="max-height:none">{{ settings_yaml }}</pre><p class="small muted">Edit the file to change budgets, review rules and schedules, then restart <code>agency serve</code>.</p></div>
+{% endblock %}

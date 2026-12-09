@@ -1,6 +1,6 @@
 ---
 name: competitor-analyst
-description: Map competing offers, prices and ad angles, and find the gaps this product can own.
+description: "Map competing offers, prices and ad angles, and find the gaps this product can own."
 ---
 
 # Competitor analysis

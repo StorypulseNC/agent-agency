@@ -95,10 +95,20 @@ class Agent:
         self.output = output
         self.uses_web = uses_web
         self.mock = mock
+        self.instructions_override: str | None = None
 
     @property
     def skill(self) -> Skill:
-        return load_skill(self.skill_name)
+        skill = load_skill(self.skill_name)
+        if self.instructions_override is not None:
+            skill = Skill(skill.name, skill.description, self.instructions_override, skill.path)
+        return skill
+
+    def with_instructions(self, instructions: str) -> "Agent":
+        """A copy of this agent using different instructions (used to test skill changes)."""
+        clone = Agent(self.name, self.skill_name, self.tier, self.output, self.uses_web, self.mock)
+        clone.instructions_override = instructions
+        return clone
 
     def _system(self) -> str:
         schema = json.dumps(self.output.model_json_schema(), indent=1)
@@ -184,5 +194,10 @@ class Agent:
 
         out_file = ctx.run_dir / f"{self.skill_name}.json"
         out_file.write_text(parsed.model_dump_json(indent=2), encoding="utf-8")
+        # Inputs are kept so the Performance Coach can re-test improved skills on real tasks.
+        (ctx.run_dir / f"{self.skill_name}.input.json").write_text(
+            json.dumps({"task": task, "inputs": inputs or {}, "profile": ctx.profile.model_dump()}, indent=1, ensure_ascii=False),
+            encoding="utf-8",
+        )
         ctx.log(self.name, f"done (model: {result.model}, cost: ${result.cost:.4f})")
         return parsed

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Results</h1>
+<form class="card" method="post" action="/results/import" enctype="multipart/form-data">
+  <b>Import results</b>
+  <p class="small muted">A CSV with one row per ad or post per day. Columns: date, tracking_id (or utm_content), platform, impressions, clicks, add_to_cart, purchases, revenue, spend, refunds, signups, engagements. Get an empty template with <code>agency metrics template</code>.</p>
+  <div class="row"><select name="product" style="width:auto">{% for slug, d in products.items() %}<option value="{{ slug }}">{{ d.profile.name }}</option>{% endfor %}</select>
+  <input type="file" name="file" accept=".csv" required><button class="primary">Import</button></div>
+</form>
+{% for slug, d in products.items() %}
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">{{ d.profile.name }}</h2>
+  <form method="post" action="/products/{{ slug }}/review" class="row"><button class="primary" name="mock" value="">Run Campaign Reviewer</button><button name="mock" value="1">test</button></form></div>
+  {% if d.totals %}
+  <table style="margin-top:10px"><tr><th>Tracking ID</th><th>Views</th><th>Clicks</th><th>Sales</th><th>Spend</th><th>Revenue</th><th>Latest verdict</th></tr>
+  {% for t in d.totals %}{% set v = d.verdicts.get(t.tracking_id) %}
+  <tr><td>{{ t.tracking_id }}</td><td>{{ t.impressions }}</td><td>{{ t.clicks }}</td><td>{{ t.purchases }}</td><td>${{ '%.2f'|format(t.spend or 0) }}</td><td>${{ '%.2f'|format(t.revenue or 0) }}</td>
+  <td>{% if v %}<span class="pill {{ v.verdict }}">{{ v.verdict }}</span> <span class="small">{{ v.reason }}</span>{% else %}<span class="muted small">not reviewed</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted small">No results imported yet.</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

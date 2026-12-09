@@ -158,3 +158,51 @@ def pm_report(p: ProductProfile) -> PMReport:
         next_steps=["[MOCK] Add an AI key and run again for real research"],
         try_this_next=["[MOCK] Record a 30-second personal video explaining who it's for"],
     )
+
+
+# ---- generic mocks for every other agent -----------------------------------
+import types
+import typing
+
+from pydantic import BaseModel as _BaseModel
+
+
+FIELD_EXAMPLES = {
+    "priority": "hot", "severity": "warn", "winner": "tie", "intent": "question",
+    "sequence": "welcome", "channel": "email", "format": "reel", "aspect": "1:1",
+    "platform": "Instagram", "kind": "creator", "confidence": "low",
+}
+
+
+def _mock_value(annotation, name: str, owner: str):
+    if name in FIELD_EXAMPLES and annotation is str:
+        return FIELD_EXAMPLES[name]
+    origin = typing.get_origin(annotation)
+    args = typing.get_args(annotation)
+    if origin in (typing.Union, types.UnionType):
+        real = [a for a in args if a is not type(None)]
+        return _mock_value(real[0], name, owner) if real else None
+    if origin is list:
+        return [_mock_value(args[0] if args else str, name, owner) for _ in range(2)]
+    if isinstance(annotation, type) and issubclass(annotation, _BaseModel):
+        return mock_model(annotation, owner).model_dump()
+    if annotation is bool:
+        return True
+    if annotation is int:
+        return 50 if name == "score" else 1
+    if annotation is float:
+        return 3.0
+    return f"[MOCK] {owner} {name.replace('_', ' ')}"
+
+
+def mock_model(cls: type[_BaseModel], owner: str = ""):
+    """Builds a valid, clearly labeled example of any output schema."""
+    data = {
+        name: _mock_value(field.annotation, name, owner or cls.__name__)
+        for name, field in cls.model_fields.items()
+    }
+    return cls.model_validate(data)
+
+
+def generic(cls: type[_BaseModel]):
+    return lambda profile: mock_model(cls)

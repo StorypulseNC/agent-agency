@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  python:
     strategy:
       fail-fast: false
       matrix:
@@ -21,3 +21,15 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: agency run products/example-program.yaml --mock --no-questions
+
+  video-template:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+        working-directory: studio
+      - run: npx tsc --noEmit
+        working-directory: studio

@@ -1,6 +1,6 @@
 ---
 name: audience-researcher
-description: Find who buys a product, their pains, desires and objections, and the exact words they use, from real sources.
+description: "Find who buys a product, their pains, desires and objections, and the exact words they use, from real sources."
 ---
 
 # Audience research
