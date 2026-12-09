@@ -1,0 +1,17 @@
+# Example profile so you can try the system. Replace with your real program.
+name: "Example 30-Day Program"
+description: >
+  A 30-day online program with short daily video lessons, a printable workbook and
+  a private community. Delivered by email and an online course platform.
+type: digital
+price: 47
+currency: USD
+audience: ""
+promise: ""
+proof: []
+brand_voice: "warm, direct, no hype"
+channels: [website, instagram, tiktok, email]
+sales_page: ""
+competitors: []
+regions: [US]
+notes: "This is a placeholder product for testing."

@@ -1,0 +1,20 @@
+# Product profile: the one form every agent reads.
+# Only name and description are required. Anything you leave blank, the Strategist
+# asks about once at the start of a run (or assumes, and tells you what it assumed).
+
+name: ""
+description: >
+  What it is, what's inside, how it's delivered.
+
+type: digital          # digital | physical | service | client
+price:                 # e.g. 47
+currency: USD
+audience: ""           # who it's for, as specifically as you can
+promise: ""            # the main result buyers get
+proof: []              # REAL results and testimonials only (never invented)
+brand_voice: ""        # e.g. "warm, direct, no hype"
+channels: []           # e.g. [website, instagram, tiktok, email, etsy]
+sales_page: ""         # URL if you have one
+competitors: []        # names or URLs you already know
+regions: [US]
+notes: ""              # anything else the agents should know

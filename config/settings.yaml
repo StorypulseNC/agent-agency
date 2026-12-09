@@ -1,0 +1,27 @@
+# Agency settings. Edit freely; no code changes needed.
+
+budget:
+  # Hard stop: no AI calls once this month's spend reaches the cap.
+  monthly_cap_usd: 150
+  # Hard stop for a single run (one product through the pipeline).
+  per_run_cap_usd: 5
+
+search:
+  # auto = use whichever search key is in .env (TAVILY_API_KEY or BRAVE_API_KEY).
+  # Without a search key, research agents work from model knowledge only and say so.
+  provider: auto
+  results_per_query: 5
+  queries_per_agent: 4
+  max_pages_per_agent: 6
+
+scraping:
+  # Official APIs first; scrape only pages a site allows.
+  respect_robots_txt: true
+  delay_seconds: 2
+  max_chars_per_page: 6000
+  # Put a way to reach you here; polite crawlers identify themselves.
+  user_agent: "agent-agency-research-bot/0.1 (+mailto:you@example.com)"
+
+approvals:
+  # Nothing goes out without your approval. Phase 1 only drafts; nothing is published.
+  require_approval: true

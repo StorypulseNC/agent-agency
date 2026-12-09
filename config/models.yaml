@@ -1,0 +1,35 @@
+# Model routing
+# -------------
+# Agents ask for a TIER, never a specific model. For each tier, the router uses the
+# first model below whose API key is set in your .env file, and falls back to the
+# next one if a call fails.
+#
+#   One key  -> every tier uses that provider. Everything still works.
+#   Two keys -> cheap work goes to the cheap model, hard work to the strong one.
+#
+# Model names change over time. If a call fails with "model not found", check your
+# provider's model list and edit the name here. Names use LiteLLM's format:
+# https://docs.litellm.ai/docs/providers
+
+tiers:
+  # About 80% of the work: planning searches, summarizing pages, sorting leads.
+  fast:
+    - model: deepseek/deepseek-chat
+      key: DEEPSEEK_API_KEY
+    - model: openrouter/deepseek/deepseek-chat
+      key: OPENROUTER_API_KEY
+    - model: anthropic/claude-haiku-5-5
+      key: ANTHROPIC_API_KEY
+    - model: openai/gpt-5-mini
+      key: OPENAI_API_KEY
+
+  # Strategy, final copy, reviewing other agents.
+  smart:
+    - model: anthropic/claude-sonnet-5-5
+      key: ANTHROPIC_API_KEY
+    - model: openai/gpt-5
+      key: OPENAI_API_KEY
+    - model: openrouter/anthropic/claude-sonnet-5.5
+      key: OPENROUTER_API_KEY
+    - model: deepseek/deepseek-reasoner
+      key: DEEPSEEK_API_KEY
