@@ -1,6 +1,6 @@
 ---
 name: strategist-intake
-description: Review a product profile before research and ask the owner only the questions that change the marketing, all at once.
+description: "Review a product profile before research and ask the owner only the questions that change the marketing, all at once."
 ---
 
 # Product intake

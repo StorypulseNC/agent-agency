@@ -1,0 +1,107 @@
+{# Realistic previews of each kind of draft. `c` = content, `a` = assets for the item. #}
+
+{% macro ad(c, a, brand_name) %}
+<div class="feed">
+  <div class="feed-top"><span class="avatar">{{ brand_name[:1] }}</span><div><b>{{ brand_name }}</b><div class="small muted">Sponsored · {{ c.platform }}</div></div></div>
+  <p class="feed-text">{{ c.primary_text }}</p>
+  <div class="feed-media">{% if a.image %}<img src="{{ a.image }}" alt="">{% else %}<span>{{ c.angle }}</span>{% endif %}</div>
+  <div class="feed-cta"><div><div class="small muted">{{ (c.tracking_link or '')[:40] }}</div><b>{{ c.headline }}</b></div><span class="btn small">{{ c.cta }}</span></div>
+</div>
+{% endmacro %}
+
+{% macro image(c, a) %}
+<div class="imgcard">
+  <div class="imgframe ratio-{{ (c.aspect or '1:1')|replace(':', 'x') }}">
+    {% if a.image %}<img src="{{ a.image }}" alt="{{ c.alt_text }}">
+    {% elif a.product %}<img src="{{ a.product }}" alt=""><span class="overlay">{{ c.overlay_text }}</span>
+    {% else %}<div class="imgprompt"><b>{{ c.overlay_text or c.angle }}</b><span>Not generated yet</span></div>{% endif %}
+  </div>
+  <div><p class="small"><b>Prompt</b> {{ c.prompt }}</p>
+  {% if c.product_media %}<p class="small">Uses your photo <code>{{ c.product_media }}</code></p>{% endif %}
+  <p class="small muted">{{ c.aspect }} · overlay: {{ c.overlay_text or 'none' }}</p></div>
+</div>
+{% endmacro %}
+
+{% macro video(c, a) %}
+{% if a.video %}<video src="{{ a.video }}#t=2.5" controls preload="metadata" class="vid"></video>{% endif %}
+<div class="story">
+  <div class="frame hook"><span>{{ c.hook }}</span><em>hook</em></div>
+  {% for s in c.scenes %}<div class="frame"><span>{{ s.on_screen_text }}</span><em>{{ s.seconds|round(1) }}s{% if s.media %} · your {{ 'clip' if s.media.endswith(('.mp4','.mov','.webm')) else 'photo' }}{% endif %}</em></div>{% endfor %}
+  <div class="frame cta"><span>{{ c.cta }}</span><em>end</em></div>
+</div>
+{% if c.scenes and c.scenes[0].voiceover %}<details class="small"><summary>Voiceover</summary>{% for s in c.scenes %}<p>{{ s.voiceover }}</p>{% endfor %}</details>{% endif %}
+{% endmacro %}
+
+{% macro email(c) %}
+<div class="mail">
+  <div class="mail-head"><b>{{ c.subject }}</b><span class="muted small">{{ c.preview }}</span>
+  {% if c.sequence %}<span class="small muted">{{ c.sequence }} sequence, day {{ c.send_day }}</span>{% endif %}</div>
+  <div class="mail-body">{% for para in (c.body or '').split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{% macro social(c) %}
+<div class="feed">
+  <div class="feed-top"><span class="avatar">{{ c.day }}</span><div><b>Day {{ c.day }}</b><div class="small muted">{{ c.platform }} {{ c.format }}</div></div></div>
+  <p class="feed-text">{{ c.caption }}</p>
+  {% if c.hashtags %}<p class="small" style="color:var(--link)">{% for h in c.hashtags %}{{ h if h.startswith('#') else '#' ~ h }} {% endfor %}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro strategy(c) %}
+<div class="brief">
+  <p class="big">{{ c.positioning }}</p>
+  <p><b>Promise</b> {{ c.big_promise }}</p>
+  <p><b>Who first</b> {{ c.target_segment }}</p>
+  {% if c.offer %}<p><b>Offer</b> {{ c.offer.price }}{% if c.offer.guarantee %}, {{ c.offer.guarantee }}{% endif %}{% if c.offer.bonuses %}; bonuses: {{ c.offer.bonuses|join(', ') }}{% endif %}</p>{% endif %}
+  {% if c.angles %}<div class="angles">{% for an in c.angles %}<div><b>{{ an.name }}</b><span>“{{ an.hook }}”</span></div>{% endfor %}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro outreach(c) %}
+<div class="mail"><div class="mail-head"><b>{{ c.subject or 'Message to ' ~ c.lead }}</b><span class="small muted">To {{ c.lead }} via {{ c.channel }} · follow up after {{ c.follow_up_after_days }} days</span></div>
+<div class="mail-body">{% for para in (c.body or '').split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</div></div>
+{% endmacro %}
+
+{% macro generic(c) %}
+{% if c is mapping %}
+<dl class="kv">{% for k, v in c.items() if k not in ('tracking_id', 'tracking_link', 'compliance') %}
+  <dt>{{ k|replace('_', ' ')|capitalize }}</dt>
+  <dd>{% if v is string or v is number %}{{ v }}{% elif v is sequence and (v|length == 0 or v[0] is string) %}{{ v|join(', ') }}{% else %}<pre>{{ v|tojson(indent=2) }}</pre>{% endif %}</dd>
+{% endfor %}</dl>
+{% elif c is sequence and c is not string %}<ul>{% for x in c %}<li>{{ x }}</li>{% endfor %}</ul>
+{% else %}<p>{{ c }}</p>{% endif %}
+{% endmacro %}
+
+{% macro preview(i, a, brand_name) %}
+{% set c = i.content %}
+{% if i.kind == 'ad' %}{{ ad(c, a, brand_name) }}
+{% elif i.kind == 'image' %}{{ image(c, a) }}
+{% elif i.kind == 'video' %}{{ video(c, a) }}
+{% elif i.kind in ('email', 'testimonial-request') %}{{ email(c) }}
+{% elif i.kind == 'social' %}{{ social(c) }}
+{% elif i.kind == 'strategy' %}{{ strategy(c) }}
+{% elif i.kind == 'outreach' %}{{ outreach(c) }}
+{% elif i.kind == 'reply' %}<div class="mail"><div class="mail-head"><span class="muted small">Comment ({{ c.intent }})</span><b>{{ c.comment }}</b></div><div class="mail-body"><p>{{ c.reply }}</p></div></div>
+{% elif i.kind == 'suggestion' %}<p class="big">{{ c.idea }}</p>
+{% elif i.kind == 'landing-page' %}<div class="brief"><p class="big">{{ c.headline }}</p><p>{{ c.subheadline }}</p>{% if c.bullets %}<ul>{% for b in c.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}{% if a.landing %}<a class="btn small" href="{{ a.landing }}" target="_blank">Open the full page with chat</a>{% endif %}</div>
+{% elif i.kind == 'video-hooks' %}<ol class="hooks">{% for h in c %}<li>{{ h }}</li>{% endfor %}</ol>
+{% elif i.kind == 'skill-update' %}<p>{{ c.reason }}</p>{% if c.changes %}<ul>{% for x in c.changes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  <p class="small muted">{% if c.win_rate is not none %}Won {{ (c.win_rate * 100)|round|int }}% of {{ c.tested_on }} blind tests against the current version.{% else %}Not tested yet: no past tasks.{% endif %} Approving rewrites the {{ c.skill }} skill; you can undo it on the Coach page.</p>
+  <details class="small"><summary>New instructions</summary><pre>{{ c.new_instructions }}</pre></details>
+{% else %}{{ generic(c) }}{% endif %}
+{% endmacro %}
+
+{% macro edit_fields(c) %}
+{% if c is mapping %}
+  {% for k, v in c.items() if k not in ('tracking_id', 'tracking_link', 'compliance') %}
+    <label>{{ k|replace('_', ' ')|capitalize }}</label>
+    {% if v is string %}<textarea name="f__{{ k }}" rows="{{ [2, (v|length // 70) + 1]|max }}">{{ v }}</textarea>
+    {% elif v is number %}<input type="number" step="any" name="n__{{ k }}" value="{{ v }}">
+    {% elif v is sequence and (v|length == 0 or v[0] is string) %}<textarea name="l__{{ k }}" rows="{{ [2, v|length]|max }}" placeholder="One per line">{{ v|join('\n') }}</textarea>
+    {% else %}<textarea name="j__{{ k }}" rows="6" style="font-family:monospace;font-size:13px">{{ v|tojson(indent=2) }}</textarea>{% endif %}
+  {% endfor %}
+{% elif c is sequence and c is not string %}
+  <label>One per line</label><textarea name="l__" rows="{{ [3, c|length]|max }}">{{ c|join('\n') }}</textarea>
+{% endif %}
+{% endmacro %}

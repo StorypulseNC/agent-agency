@@ -200,30 +200,25 @@ def test_fetch_respects_robots_and_strips_menus(local_site):
 
 def test_full_pipeline_through_real_model_path(monkeypatch, tmp_path):
     """Non-mock run: every call goes through the router and LiteLLM (faked here)."""
+    import re
+
     import litellm
 
-    from agency import mocks
     from agency.pipeline import run_pipeline
+    from agency.schemas import SearchPlan
+    from agency.team import BY_NAME
 
     profile = load_profile(config.PRODUCTS_DIR / "example-program.yaml")
-    by_agent = {
-        "Strategist (intake)": mocks.intake,
-        "Audience Researcher": mocks.audience,
-        "Competitor Analyst": mocks.competitors,
-        "Lead Finder": mocks.leads,
-        "Strategist on": mocks.strategy,
-        "Copywriter": mocks.copy,
-        "Program Manager": mocks.pm_report,
-    }
     models_used = []
 
     async def fake(model, messages, temperature):
         models_used.append(model)
         system = messages[0]["content"]
-        for name, make in by_agent.items():
-            if f"You are the {name}" in system:
-                return _fake_response("Here you go:\n" + make(profile).model_dump_json())
-        raise AssertionError("unknown agent prompt")
+        m = re.match(r"You are the (.+?) on a team", system)
+        if m:
+            agent = BY_NAME[m.group(1)]
+            return _fake_response("Here you go:\n" + agent.mock(profile).model_dump_json())
+        return _fake_response(SearchPlan(queries=["q"]).model_dump_json())
 
     monkeypatch.setattr(litellm, "acompletion", fake)
     monkeypatch.setattr(litellm, "completion_cost", lambda completion_response: 0.002)
@@ -235,3 +230,5 @@ def test_full_pipeline_through_real_model_path(monkeypatch, tmp_path):
     assert any(m.startswith("anthropic/") for m in models_used)  # smart tier
     log = (result.run_dir / "activity.log").read_text(encoding="utf-8")
     assert "no search key" in log
+    assert (result.run_dir / "landing.html").exists()
+    assert result.outreach.messages, "hot leads should get outreach drafts"

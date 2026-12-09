@@ -84,4 +84,29 @@ def render_report(p: ProductProfile, r: "RunResult") -> str:
         w(f"### Sales page outline\n\n**{sp.headline}**\n\n{sp.subheadline}\n\n" + _bullets(sp.sections) + f"\n\n**Button:** {sp.cta}\n")
     if k.claims_to_verify:
         w("### Claims you must confirm are true before publishing\n\n" + _bullets(k.claims_to_verify) + "\n")
+
+    cr = getattr(r, "compliance", None)
+    if cr is not None:
+        w("\n## Compliance check\n")
+        must = [i for i in cr.issues if i.severity == "block"]
+        w(f"{len(cr.issues)} issues found, **{len(must)} must be fixed** before publishing.\n" if cr.issues else "No issues found.\n")
+        for i in cr.issues:
+            w(f"- **{'MUST FIX' if i.severity == 'block' else 'check'}** · {i.item}: {i.issue}. Fix: {i.fix}")
+        w("")
+
+    if getattr(r, "landing", None) is not None:
+        w("\n## Studio\n")
+        w(f"- **Landing page:** `{r.run_dir.name}/landing.html` (open it in your browser)")
+        w(f"- **Image concepts:** {len(r.creative.images)} (generate after approval: `agency images {r.run_id}`)")
+        w(f"- **Video scripts:** {len(r.videos.videos)} (render: `agency video {r.run_id}`)")
+        w(f"- **Emails planned:** {len(r.emails.emails)} across sequences: {', '.join(sorted({e.sequence for e in r.emails.emails}))}")
+        w(f"- **Social posts:** {len(r.social.posts)} over 14 days")
+        w(f"- **Outreach drafts:** {len(r.outreach.messages)} for hot and warm leads\n")
+        if r.emails.lead_magnet_idea:
+            w(f"**Lead magnet idea:** {r.emails.lead_magnet_idea}\n")
+        if r.social.posts:
+            w("| Day | Platform | Format | Caption |\n| --- | --- | --- | --- |")
+            for p_ in sorted(r.social.posts, key=lambda x: x.day):
+                w(f"| {p_.day} | {p_.platform} | {p_.format} | {p_.caption[:90]} |")
+            w("")
     return "\n".join(out)

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block style %}
+  .log { list-style: none; padding: 0; margin: 0; }
+  .log li { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .log li b { font-weight: 600; } .log li:last-child { border: 0; }
+  .pulse { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); margin-right: 8px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (max-width: 700px) { .log li { grid-template-columns: 1fr; gap: 0; } }
+{% endblock %}
+{% block body %}
+{% if job.status == 'running' %}<meta http-equiv="refresh" content="2">{% endif %}
+<div class="head"><div>
+  <h1>{% if job.status == 'running' %}<span class="pulse" aria-hidden="true"></span>{% endif %}{{ job.title }}</h1>
+  <p class="lede">{% if job.status == 'running' %}The team is working. This page updates by itself; you can leave and come back.{% elif job.status == 'done' %}Finished. Everything the team made is waiting in Approvals.{% else %}This run stopped. The reason is below.{% endif %}</p>
+</div>
+{% if link %}<div class="actions"><a class="btn go" href="/queue">Review drafts</a><a class="btn" href="{{ link }}">Open the launch kit</a></div>{% endif %}</div>
+{% if job.error %}<div class="notice" style="border-color:var(--reject);background:var(--reject-soft)">{{ job.error }}</div>{% endif %}
+<div class="panel"><ul class="log">
+{% for e in job.events %}{% set who, _, what = e.partition(': ') %}<li><b>{{ who }}</b><span>{{ what }}</span></li>
+{% else %}<li><b>Program Manager</b><span>Getting started…</span></li>{% endfor %}
+</ul></div>
+{% endblock %}

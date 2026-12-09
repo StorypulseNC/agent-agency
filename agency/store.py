@@ -31,6 +31,33 @@ CREATE TABLE IF NOT EXISTS approvals (
     created_at TEXT NOT NULL,
     decided_at TEXT
 );
+CREATE TABLE IF NOT EXISTS metrics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product TEXT NOT NULL,
+    date TEXT NOT NULL,
+    tracking_id TEXT NOT NULL,
+    platform TEXT DEFAULT '',
+    impressions INTEGER DEFAULT 0,
+    clicks INTEGER DEFAULT 0,
+    add_to_cart INTEGER DEFAULT 0,
+    purchases INTEGER DEFAULT 0,
+    revenue REAL DEFAULT 0,
+    spend REAL DEFAULT 0,
+    refunds INTEGER DEFAULT 0,
+    signups INTEGER DEFAULT 0,
+    engagements INTEGER DEFAULT 0,
+    UNIQUE(product, date, tracking_id)
+);
+CREATE TABLE IF NOT EXISTS verdicts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product TEXT NOT NULL,
+    tracking_id TEXT NOT NULL,
+    verdict TEXT NOT NULL,
+    stage TEXT DEFAULT '',
+    reason TEXT DEFAULT '',
+    action TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS knowledge (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     product TEXT NOT NULL,
@@ -112,6 +139,14 @@ class Store:
             )
         return self.get_approval(item_id)  # type: ignore[return-value]
 
+    def reopen(self, item_id: int) -> dict:
+        """Undo a decision: the item goes back to waiting (edits made while approving stay)."""
+        if self.get_approval(item_id) is None:
+            raise KeyError(f"No approval item #{item_id}")
+        with self._conn() as c:
+            c.execute("UPDATE approvals SET status = 'pending', note = '', decided_at = NULL WHERE id = ?", (item_id,))
+        return self.get_approval(item_id)  # type: ignore[return-value]
+
     @staticmethod
     def _row(row: sqlite3.Row) -> dict:
         d = dict(row)
@@ -134,3 +169,54 @@ class Store:
                 (product, agent),
             ).fetchone()
         return json.loads(row["content"]) if row else None
+
+    # ---- metrics and verdicts (Campaign Reviewer) -----------------------------------
+    METRIC_FIELDS = ("impressions", "clicks", "add_to_cart", "purchases", "revenue", "spend", "refunds", "signups", "engagements")
+
+    def add_metrics(self, product: str, rows: list[dict]) -> int:
+        """Insert or replace one row per (date, tracking_id). Re-importing a file is safe."""
+        with self._conn() as c:
+            for r in rows:
+                values = [r.get(f, 0) or 0 for f in self.METRIC_FIELDS]
+                c.execute(
+                    "INSERT OR REPLACE INTO metrics (product, date, tracking_id, platform, "
+                    + ", ".join(self.METRIC_FIELDS) + ") VALUES (?, ?, ?, ?" + ", ?" * len(self.METRIC_FIELDS) + ")",
+                    [product, r["date"], r["tracking_id"], r.get("platform", "")] + values,
+                )
+        return len(rows)
+
+    def campaign_totals(self, product: str) -> list[dict]:
+        sums = ", ".join(f"SUM({f}) AS {f}" for f in self.METRIC_FIELDS)
+        with self._conn() as c:
+            rows = c.execute(
+                f"SELECT tracking_id, MAX(platform) AS platform, COUNT(DISTINCT date) AS days, {sums} "
+                "FROM metrics WHERE product = ? GROUP BY tracking_id ORDER BY tracking_id",
+                (product,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def products_with_metrics(self) -> list[str]:
+        with self._conn() as c:
+            return [r[0] for r in c.execute("SELECT DISTINCT product FROM metrics").fetchall()]
+
+    def add_verdict(self, product: str, tracking_id: str, verdict: str, stage: str, reason: str, action: str) -> None:
+        with self._conn() as c:
+            c.execute(
+                "INSERT INTO verdicts (product, tracking_id, verdict, stage, reason, action, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (product, tracking_id, verdict, stage, reason, action, _now()),
+            )
+
+    def verdict_history(self, product: str, tracking_id: str | None = None) -> list[dict]:
+        sql, args = "SELECT * FROM verdicts WHERE product = ?", [product]
+        if tracking_id:
+            sql += " AND tracking_id = ?"
+            args.append(tracking_id)
+        with self._conn() as c:
+            return [dict(r) for r in c.execute(sql + " ORDER BY id", args).fetchall()]
+
+    def find_by_tracking(self, product: str, tracking_id: str) -> dict | None:
+        for item in self.list_approvals(None, product):
+            content = item["content"]
+            if isinstance(content, dict) and content.get("tracking_id") == tracking_id:
+                return item
+        return None

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Results · Agent Agency{% endblock %}
+{% block body %}
+<h1>Results</h1>
+<p class="lede">Bring in how your ads and posts did. The Campaign Reviewer then says what to scale, what to fix and what to stop, and suggests what to try next.</p>
+<form class="panel" method="post" action="/results/import" enctype="multipart/form-data">
+  <h3>Import a results file</h3>
+  <p class="small muted" style="margin-top:0">A CSV with one row per ad or post per day. It needs a date and the tracking ID (the <code>utm_content</code> part of each tracking link). Column names from Meta, TikTok and Google exports work. Get an empty file with <code>agency metrics template</code>.</p>
+  <div class="actions"><select name="product" style="width:auto" aria-label="Product">{% for slug, d in products.items() %}<option value="{{ slug }}">{{ d.profile.name }}</option>{% endfor %}</select>
+  <input type="file" name="file" accept=".csv" required style="width:auto" aria-label="Results file"><button class="btn go">Import</button></div>
+</form>
+{% for slug, d in products.items() %}
+<div class="panel">
+  <div class="head"><h2 style="margin:0">{{ d.profile.name }}</h2>
+  <form method="post" action="/products/{{ slug }}/run/review" class="actions"><button class="btn go" name="mock" value="">Review these results</button><button class="btn quiet" name="mock" value="1">Test</button></form></div>
+  {% if d.totals %}
+  <table style="margin-top:8px"><tr><th>Tracking ID</th><th>Views</th><th>Clicks</th><th>Sales</th><th>Spend</th><th>Revenue</th><th>Verdict</th></tr>
+  {% for t in d.totals %}{% set v = d.verdicts.get(t.tracking_id) %}
+  <tr><td>{{ t.tracking_id }}</td><td>{{ '{:,}'.format(t.impressions or 0) }}</td><td>{{ t.clicks }}</td><td>{{ t.purchases }}</td><td>${{ '%.2f'|format(t.spend or 0) }}</td><td>${{ '%.2f'|format(t.revenue or 0) }}</td>
+  <td>{% if v %}<span class="tag {{ v.verdict }}">{{ v.verdict|capitalize }}</span><div class="small muted">{{ v.reason }}</div>{% else %}<span class="muted small">Not reviewed yet</span>{% endif %}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">No results for this product yet.</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

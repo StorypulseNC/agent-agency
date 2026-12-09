@@ -25,3 +25,30 @@ scraping:
 approvals:
   # Nothing goes out without your approval. Phase 1 only drafts; nothing is published.
   require_approval: true
+
+review:
+  # Campaign Reviewer rules. These are starting rules; once a product has 5+ campaigns
+  # with enough data, the click-rate floor adapts to that product's own history.
+  payment_fee_pct: 5          # payment processor fees, % of price
+  target_return: 2            # aim to make $2 for every $1 of ads (target cost per sale = net / 2)
+  min_impressions: 1000       # no verdict before this many views...
+  min_days: 3                 # ...and this many days
+  stop_multiple: 3            # stop after spending 3x the target cost per sale with no sales
+  max_fix_attempts: 3         # stop after this many "improve" rounds without reaching target
+  ctr_floor_pct: 0.8          # click rate below this = the hook or image isn't working
+  conversion_floor_pct: 1.0   # clicks that become sales; below this = page or offer problem
+  cart_abandon_ceiling_pct: 70
+  refund_ceiling_pct: 10
+  organic_min_days: 2
+  auto_pause_losers: true     # the one thing allowed without approval: pausing a losing ad
+  ad_spend_monthly_cap_usd: 300   # Budget Guard: proposals to scale never exceed this
+
+schedule:
+  # Used by `agency serve`. Times are in the server's local time.
+  enabled: false
+  weekly_review: "mon 08:00"      # Campaign Reviewer + suggestions for every product
+  weekly_coach: "sun 20:00"       # Performance Coach looks for skill improvements
+
+dashboard:
+  # light | midnight | oled | aurora  (you can also switch in the dashboard's Settings page)
+  theme: cloud

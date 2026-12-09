@@ -1,6 +1,6 @@
 ---
 name: strategist
-description: Turn audience, competitor and lead research into positioning, an offer, ad angles and a launch plan.
+description: "Turn audience, competitor and lead research into positioning, an offer, ad angles and a launch plan."
 ---
 
 # Launch strategy

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ run_id }}{% endblock %}
+{% block style %}
+  .assets { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+  .assets img { height: 180px; border-radius: 10px; border: 1px solid var(--line); background: var(--color-surface); }
+  .assets video { height: 260px; border-radius: 10px; }
+  .doc { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 32px 28px; }
+  .doc h1 { font-size: 28px; margin-top: 18px; } .doc h2 { border-top: 1px solid var(--line); padding-top: 20px; }
+  .doc table { margin: 10px 0; font-size: 14px; } .doc p, .doc li { max-width: 78ch; }
+{% endblock %}
+{% block body %}
+<div class="head"><div><h1 style="font-size:26px">{{ run_id }}</h1><p class="lede">The full launch kit from this run.</p></div>
+<div class="actions">{% if has_landing %}<a class="btn go" href="/lp/{{ run_id }}" target="_blank">Open landing page and chat</a>{% endif %}<a class="btn" href="/queue">Approvals</a></div></div>
+{% if images %}<h2>Ad images</h2><div class="assets">{% for f in images if not f.endswith('.txt') %}<a href="/runs/{{ run_id }}/files/images/{{ f }}" target="_blank"><img src="/runs/{{ run_id }}/files/images/{{ f }}" alt="Ad image {{ loop.index }}"></a>{% endfor %}</div>{% endif %}
+{% if videos %}<h2>Videos</h2>
+{% if mp4s %}<div class="assets">{% for f in mp4s %}<video src="/runs/{{ run_id }}/files/videos/{{ f }}#t=2.5" controls preload="metadata"></video>{% endfor %}</div>
+{% else %}<p class="muted">Scripts are ready. Render the videos in PowerShell: <code>agency video {{ run_id }}</code></p>{% endif %}{% endif %}
+<h2>Report</h2>
+<div class="doc">{{ html|safe }}</div>
+<details class="panel" style="margin-top:16px"><summary><b>All files in this run</b> ({{ files|length }})</summary>
+<p class="actions" style="margin-top:10px">{% for f in files %}<a class="tag" href="/runs/{{ run_id }}/files/{{ f }}" target="_blank">{{ f }}</a>{% endfor %}</p></details>
+{% endblock %}

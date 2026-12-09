@@ -158,3 +158,79 @@ def pm_report(p: ProductProfile) -> PMReport:
         next_steps=["[MOCK] Add an AI key and run again for real research"],
         try_this_next=["[MOCK] Record a 30-second personal video explaining who it's for"],
     )
+
+
+# ---- generic mocks for every other agent -----------------------------------
+import types
+import typing
+
+from pydantic import BaseModel as _BaseModel
+
+
+FIELD_EXAMPLES = {
+    "priority": "hot", "severity": "warn", "winner": "tie", "intent": "question",
+    "sequence": "welcome", "channel": "email", "format": "reel", "aspect": "1:1",
+    "platform": "Instagram", "kind": "creator", "confidence": "low",
+    "product_media": "", "media": "", "hero_media": "",
+}
+
+
+def _mock_value(annotation, name: str, owner: str):
+    if name in FIELD_EXAMPLES and annotation is str:
+        return FIELD_EXAMPLES[name]
+    origin = typing.get_origin(annotation)
+    args = typing.get_args(annotation)
+    if origin in (typing.Union, types.UnionType):
+        real = [a for a in args if a is not type(None)]
+        return _mock_value(real[0], name, owner) if real else None
+    if origin is list:
+        if name == "gallery":
+            return []
+        return [_mock_value(args[0] if args else str, name, owner) for _ in range(2)]
+    if isinstance(annotation, type) and issubclass(annotation, _BaseModel):
+        return mock_model(annotation, owner).model_dump()
+    if annotation is bool:
+        return True
+    if annotation is int:
+        return 50 if name == "score" else 1
+    if annotation is float:
+        return 3.0
+    return f"[MOCK] {owner} {name.replace('_', ' ')}"
+
+
+def mock_model(cls: type[_BaseModel], owner: str = ""):
+    """Builds a valid, clearly labeled example of any output schema."""
+    data = {
+        name: _mock_value(field.annotation, name, owner or cls.__name__)
+        for name, field in cls.model_fields.items()
+    }
+    return cls.model_validate(data)
+
+
+def with_media(model: _BaseModel, profile) -> _BaseModel:
+    """In test runs, point media fields at the owner's real photos so previews show them."""
+    files = [m.file for m in getattr(profile, "media", [])]
+    if not files:
+        return model
+    data = model.model_dump()
+    counter = iter(range(10_000))
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("product_media", "media", "hero_media") and isinstance(value, str):
+                    node[key] = files[next(counter) % len(files)]
+                elif key == "gallery" and isinstance(value, list):
+                    node[key] = files[:6]
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(data)
+    return type(model).model_validate(data)
+
+
+def generic(cls: type[_BaseModel]):
+    return lambda profile: with_media(mock_model(cls), profile)

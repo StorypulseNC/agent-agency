@@ -22,3 +22,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Product photos and videos (can be large). Remove this line to keep them in git.
+media/

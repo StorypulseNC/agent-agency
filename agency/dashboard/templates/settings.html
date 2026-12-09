@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Settings · Agent Agency{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<p class="lede">How the team is set up. To change something, edit the file named next to it and restart <code>agency serve</code>.</p>
+<div class="panel"><h3>Appearance</h3>
+<p class="small muted" style="margin-top:0">Saved in this browser. To make one the default everywhere, set <code>dashboard: theme:</code> in <code>config/settings.yaml</code> to cloud (graphite), light, midnight, oled or aurora.</p>
+<div class="actions">{% for key, label in themes.items() %}<a class="btn {{ 'go' if key == theme }}" href="/settings?theme={{ key }}" {% if key == theme %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div></div>
+<div class="panel"><h3>AI models</h3>
+<table>{% for tier, chain in chains.items() %}<tr><td style="width:120px">{{ {'fast':'Everyday work','smart':'Strategy and copy'}[tier] }}</td><td><b>{{ chain[0] if chain else 'Test mode (no key)' }}</b></td><td class="small muted">{% if chain[1:] %}Backups: {{ chain[1:]|join(', ') }}{% endif %}</td></tr>{% endfor %}</table>
+<p class="small muted">Add keys: <code>agency setup</code>. Choose models: <code>config/models.yaml</code>.</p></div>
+<div class="panel"><h3>Status</h3>
+<table><tr><td style="width:200px">Web search</td><td>{{ search or 'Off: research uses the AI model\'s knowledge only' }}</td></tr>
+<tr><td>AI spend this month</td><td>${{ '%.2f'|format(spend) }}</td></tr>
+<tr><td>Dashboard password</td><td>{{ 'Set' if password_set else 'Not set. Fine on your own PC; set DASHBOARD_PASSWORD in .env before putting this on a server.' }}</td></tr></table></div>
+<details class="panel"><summary><b>Budgets, review rules and schedule</b> <span class="muted small">config/settings.yaml</span></summary><pre style="max-height:none;margin-top:12px">{{ settings_yaml }}</pre></details>
+{% endblock %}

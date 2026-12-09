@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block style %}
+  .bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-md); }
+  .tile { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+  .tile.w2 { grid-column: span 2; } .tile.w4 { grid-column: span 4; } .tile.h2 { grid-row: span 2; }
+  .tile .k { font-size: 13px; font-weight: 600; color: var(--color-muted-foreground); }
+  .tile .v { font: 800 34px/1.1 var(--font-heading); letter-spacing: -0.02em; }
+  .tile.focus { background: var(--color-primary); border-color: var(--color-primary); color: #fff; justify-content: space-between; }
+  .tile.focus .k { color: var(--color-on-primary-muted); } .tile.focus p { color: var(--color-on-primary-muted); margin: 0; }
+  .tile.focus h2 { margin: 0; color: #fff; font-size: 24px; }
+  .tile.focus .btn { align-self: flex-start; }
+  .checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .checks li { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 14px; }
+  .checks .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--color-border); flex: none; display: grid; place-items: center; }
+  .checks .done .dot { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+  .checks .done span:last-child { color: var(--color-muted-foreground); text-decoration: line-through; }
+  .list { display: flex; flex-direction: column; }
+  .list a, .list div.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--color-border); text-decoration: none; color: var(--color-foreground); font-size: 14px; }
+  .list a:last-child, .list div.row:last-child { border-bottom: 0; }
+  .list a:hover { color: var(--color-primary); }
+  .bar { height: 8px; background: var(--color-muted); border-radius: 999px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--color-primary); }
+  @media (max-width: 1100px) { .bento { grid-template-columns: repeat(2, 1fr); } .tile.w4 { grid-column: span 2; } }
+  @media (max-width: 640px) { .bento { grid-template-columns: 1fr; } .tile.w2, .tile.w4 { grid-column: span 1; } }
+{% endblock %}
+{% block body %}
+<h1>Overview</h1>
+<p class="lede">What your team has done and what needs you.</p>
+{% if not routing.fast %}<div class="notice"><b>Test mode:</b> no AI key yet, so runs use example content. When you're ready, run <code>agency setup</code> in PowerShell.</div>{% endif %}
+
+<div class="bento">
+  <section class="tile focus w2 h2" aria-label="Next step">
+    {% if pending_count %}
+      <span class="k">Next step</span><h2>{{ pending_count }} drafts are waiting for your review</h2>
+      <p>Check each one, fix anything that's off, and approve what's ready to go out.</p>
+      <a class="btn cta" href="/queue">Review drafts</a>
+    {% elif not products %}
+      <span class="k">Next step</span><h2>Add your first product</h2>
+      <p>Describe what you sell and add a few photos. The team does the rest.</p>
+      <a class="btn cta" href="/products#new">Add a product</a>
+    {% elif not runs %}
+      <span class="k">Next step</span><h2>Run your first launch</h2>
+      <p>Start with a free test run to see the whole process with example content.</p>
+      <a class="btn cta" href="/products/{{ products[0][1].slug }}">Open {{ products[0][1].name }}</a>
+    {% else %}
+      <span class="k">Next step</span><h2>Bring in your results</h2>
+      <p>Import how your ads and posts did. The reviewer says what to scale, fix or stop.</p>
+      <a class="btn cta" href="/results">Add results</a>
+    {% endif %}
+  </section>
+
+  <section class="tile"><span class="k">Waiting for you</span><span class="v">{{ pending_count }}</span><a class="small" href="/queue">Open approvals</a></section>
+  <section class="tile"><span class="k">Products</span><span class="v">{{ products|length }}</span><a class="small" href="/products">See products</a></section>
+  <section class="tile w2" aria-label="AI spend">
+    <span class="k">AI spend this month</span>
+    <div class="actions" style="justify-content:space-between"><span class="v">${{ '%.2f'|format(spend) }}</span><span class="muted small">of ${{ cap }} limit</span></div>
+    <div class="bar" role="img" aria-label="{{ ((spend / cap * 100) if cap else 0)|round|int }}% of the monthly limit used"><span style="width:{{ [((spend / cap * 100) if cap else 0), 100]|min }}%"></span></div>
+    <span class="small muted">Model: {{ routing.smart or 'test mode (no key)' }}</span>
+  </section>
+
+  <section class="tile w2">
+    <h3>Getting set up</h3>
+    <ul class="checks">
+      {% for done, text in [(products, 'Add a product with photos'), (runs, 'Run a launch (a free test is fine)'), (runs and not pending_count, 'Review and approve the drafts'), (routing.fast, 'Add an AI key for real work'), (false, 'Import results so the reviewer can help')] %}
+      <li class="{{ 'done' if done }}"><span class="dot" aria-hidden="true">{% if done %}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>{% endif %}</span><span>{{ text }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="tile w2">
+    <h3>Latest launch kits</h3>
+    {% if runs %}<div class="list">{% for r in runs[:5] %}<a href="/runs/{{ r.id }}"><span>{{ r.id }}</span><span class="tag {{ 'pending' if r.mock }}">{{ 'Test' if r.mock else 'Real' }}</span></a>{% endfor %}</div>
+    {% else %}<p class="muted small" style="margin:0">None yet. Your first launch shows up here.</p>{% endif %}
+  </section>
+
+  {% if jobs %}
+  <section class="tile w4">
+    <h3>Working now</h3>
+    <div class="list">{% for j in jobs %}<a href="/jobs/{{ j.id }}"><span>{{ j.title }}</span><span class="tag {{ j.status }}">{{ {'running':'Working','done':'Done','failed':'Stopped'}[j.status] }}</span></a>{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

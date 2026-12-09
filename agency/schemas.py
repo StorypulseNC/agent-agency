@@ -155,3 +155,208 @@ class PMReport(BaseModel):
     try_this_next: list[str] = Field(
         default_factory=list, description="Ideas for the owner to try, most promising first."
     )
+
+
+# =============================================================================
+# Phase 2: creative studio and selling
+# =============================================================================
+class ImageConcept(BaseModel):
+    angle: str
+    prompt: str = Field(description="Detailed prompt for an image model. No real people, logos or brands.")
+    aspect: str = Field("1:1", description="1:1 | 4:5 | 9:16 | 16:9")
+    overlay_text: str = ""
+    alt_text: str = ""
+    product_media: str = Field("", description="File name of an owner photo to use instead of generating an image. Empty = generate.")
+
+
+class CreativeBrief(BaseModel):
+    style_notes: str = ""
+    images: list[ImageConcept] = Field(default_factory=list)
+
+
+class Scene(BaseModel):
+    seconds: float = 3
+    on_screen_text: str
+    voiceover: str = ""
+    visual: str = Field("", description="What is shown; footage prompt if AI footage is used.")
+    media: str = Field("", description="File name of an owner photo or video to show in this scene, if one fits.")
+
+
+class VideoScript(BaseModel):
+    angle: str
+    hook: str
+    scenes: list[Scene] = Field(default_factory=list)
+    cta: str = ""
+    platform: str = "Reels/TikTok"
+
+
+class VideoPlan(BaseModel):
+    videos: list[VideoScript] = Field(default_factory=list)
+
+
+class FAQ(BaseModel):
+    q: str
+    a: str
+
+
+class PageSection(BaseModel):
+    title: str
+    body: str
+
+
+class LandingPage(BaseModel):
+    headline: str
+    subheadline: str = ""
+    bullets: list[str] = Field(default_factory=list)
+    sections: list[PageSection] = Field(default_factory=list)
+    guarantee: str = ""
+    faq: list[FAQ] = Field(default_factory=list)
+    cta_text: str = "Get started"
+    hero_media: str = Field("", description="File name of the owner photo/video for the top of the page.")
+    gallery: list[str] = Field(default_factory=list, description="File names of owner photos/videos to show.")
+
+
+class SequenceEmail(BaseModel):
+    sequence: str = Field(description="welcome | nurture | launch | abandoned-checkout")
+    send_day: int = 0
+    subject: str
+    preview: str = ""
+    body: str
+
+
+class EmailPlan(BaseModel):
+    emails: list[SequenceEmail] = Field(default_factory=list)
+    lead_magnet_idea: str = ""
+
+
+class SocialPost(BaseModel):
+    day: int
+    platform: str
+    format: str = Field(description="reel | carousel | image | text | story")
+    angle: str = ""
+    caption: str
+    hashtags: list[str] = Field(default_factory=list)
+
+
+class SocialCalendar(BaseModel):
+    posts: list[SocialPost] = Field(default_factory=list)
+
+
+class QualifiedLead(BaseModel):
+    name: str
+    score: int = Field(ge=0, le=100)
+    priority: str = "warm"
+    next_action: str = ""
+
+
+class LeadScores(BaseModel):
+    leads: list[QualifiedLead] = Field(default_factory=list)
+
+
+class OutreachMessage(BaseModel):
+    lead: str
+    channel: str = Field("email", description="email | contact-form | dm")
+    subject: str = ""
+    body: str
+    follow_up_after_days: int = 5
+
+
+class OutreachPlan(BaseModel):
+    messages: list[OutreachMessage] = Field(default_factory=list)
+
+
+# =============================================================================
+# Phase 3: compliance, review, replies
+# =============================================================================
+class ComplianceIssue(BaseModel):
+    item: str = Field(description="Which draft, e.g. 'Meta ad: Stop guessing'")
+    issue: str
+    severity: str = Field("warn", description="block | warn")
+    fix: str = ""
+
+
+class ComplianceReview(BaseModel):
+    issues: list[ComplianceIssue] = Field(default_factory=list)
+    passed: bool = True
+
+
+class Suggestions(BaseModel):
+    try_this_next: list[str] = Field(default_factory=list)
+    for_owner: list[str] = Field(default_factory=list, description="Things only the owner can do.")
+
+
+class Reply(BaseModel):
+    comment: str
+    intent: str = Field("question", description="buying-signal | question | complaint | spam | other")
+    reply: str
+    escalate: bool = False
+
+
+class ReplyBatch(BaseModel):
+    replies: list[Reply] = Field(default_factory=list)
+
+
+class RedTeamVerdict(BaseModel):
+    passed: bool
+    problems: list[str] = Field(default_factory=list)
+
+
+# =============================================================================
+# Phase 4: improvement and growth
+# =============================================================================
+class SkillProposal(BaseModel):
+    reason: str
+    changes_summary: list[str] = Field(default_factory=list)
+    new_instructions: str = Field(description="The complete new SKILL.md body (no front matter).")
+
+
+class Judgement(BaseModel):
+    winner: str = Field(description="A | B | tie")
+    reason: str = ""
+
+
+class OfferTest(BaseModel):
+    hypothesis: str
+    change: str
+    metric: str
+    run_for: str = "7 days"
+
+
+class OfferPlan(BaseModel):
+    tests: list[OfferTest] = Field(default_factory=list)
+    upsells: list[str] = Field(default_factory=list)
+
+
+class Article(BaseModel):
+    title: str
+    keyword: str
+    outline: list[str] = Field(default_factory=list)
+    intro: str = ""
+
+
+class ContentPlan(BaseModel):
+    articles: list[Article] = Field(default_factory=list)
+
+
+class OnboardingPlan(BaseModel):
+    emails: list[SequenceEmail] = Field(default_factory=list)
+    quick_wins: list[str] = Field(default_factory=list)
+
+
+class SupportKB(BaseModel):
+    faq: list[FAQ] = Field(default_factory=list)
+    escalate_when: list[str] = Field(default_factory=list)
+
+
+class TestimonialRequest(BaseModel):
+    send_after_days: int = 14
+    subject: str
+    body: str
+    questions: list[str] = Field(default_factory=list)
+
+
+class AffiliateProgram(BaseModel):
+    commission: str
+    terms: list[str] = Field(default_factory=list)
+    recruit_message: str = ""
+    ideal_affiliates: list[str] = Field(default_factory=list)

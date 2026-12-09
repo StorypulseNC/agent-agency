@@ -1,6 +1,6 @@
 ---
 name: lead-finder
-description: Find businesses, creators, communities and affiliates that could promote or buy a product, using public business information only.
+description: "Find businesses, creators, communities and affiliates that could promote or buy a product, using public business information only."
 ---
 
 # Lead finding
